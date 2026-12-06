@@ -62,12 +62,14 @@ whole call, `states` for search effort independent of the machine.
    working as solvers are added, because a new solver costs a column rather than a block of
    rows. It is the default.
 2. `leaderboard` — one row per solver. Also a default.
-3. `scenarios` — one row per robot count and mirror setting, one column per solver, and each
+3. `best` — two columns, the puzzle and the solver or solvers that won it. The same verdict the
+   `★` carries, without the table around it.
+4. `scenarios` — one row per robot count and mirror setting, one column per solver, and each
    cell that solver's time against the best optimal answer on those boards. This is the view
    that says who is strong where: the ratios compare across rows, where raw milliseconds
    cannot. `–` is outside the solver's scope, `·` entered but never optimal in that scenario.
-4. `grouped` — one leaderboard per bucket of puzzles; see below. Implied by `--group-by`.
-5. `table` — one row per answer, with the columns the summary leaves out: the claimed depth,
+5. `grouped` — one leaderboard per bucket of puzzles; see below. Implied by `--group-by`.
+6. `table` — one row per answer, with the columns the summary leaves out: the claimed depth,
    the recorded depth, the length of the move list, and the states visited.
 
 ## Saved results

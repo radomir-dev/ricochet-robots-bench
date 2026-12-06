@@ -20,7 +20,7 @@ const USAGE = `ricochet-robots-bench
   rrb solve --puzzle <file> [--solver <name>] [--max-states <n>] [--time-limit <ms>]
   rrb harvest [--puzzles <dir>[,<dir>]] [--solvers <a,b>] [--repeat <n>] [--time-limit <ms>]
               [--max-states <n>] [--adapters <dir>] [--out <file>]
-  rrb report [--from latest|<file>] [--view pivot,leaderboard,scenarios|table|grouped]
+  rrb report [--from latest|<file>] [--view pivot,leaderboard,best,scenarios,table,grouped]
              [--metric solve|wall|states] [--where robots=5,mirrors=true]
              [--group-by robots,mirrors,size] [--solvers <a,b>]
   rrb runs [--dir <dir>]

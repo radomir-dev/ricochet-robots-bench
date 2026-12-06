@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { board } from "./helpers";
 import type { RunRecord } from "../src/runner/run";
 import { compare, excess, geomean, marker, metricValue } from "../src/runner/rank";
-import { grouped, leaderboard, pivot } from "../src/runner/summary";
+import { leaderboard, pivot } from "../src/runner/summary";
+import { grouped } from "../src/runner/grouped";
 import { scenarios } from "../src/runner/scenarios";
+import { best } from "../src/runner/best";
 import { notes, table } from "../src/runner/report";
 import { puzzleTags, tagFilter } from "../src/model/tags";
 import { supports } from "../src/solvers/capabilities";
@@ -232,5 +234,22 @@ describe("tags and capabilities", () => {
     expect(supports({ robots: [4], mirrors: "none" }, fourRobots)).toBe(true);
     expect(supports({ robots: [5] }, fourRobots)).toBe(false);
     expect(supports(undefined, fourRobots)).toBe(true);
+  });
+});
+
+describe("best", () => {
+  it("names the winner of each puzzle and every solver level with it", () => {
+    const rows = [
+      record({ puzzle: "a", solver: "slow", solveMs: 5 }),
+      record({ puzzle: "a", solver: "quick", solveMs: 1 }),
+      record({ puzzle: "b", solver: "slow", solveMs: 1 }),
+      record({ puzzle: "b", solver: "quick", solveMs: 1 }),
+      record({ puzzle: "c", solver: "broken", verdict: "illegal", depth: 3 }),
+    ];
+    const [header, , ...lines] = best(rows, "solve").split("\n");
+    expect(header).toMatch(/^puzzle\s+best$/);
+    expect(lines[0]).toMatch(/^a\s+quick$/);
+    expect(lines[1]).toMatch(/^b\s+quick, slow$/);
+    expect(lines[2]).toMatch(/^c\s+-$/);
   });
 });
