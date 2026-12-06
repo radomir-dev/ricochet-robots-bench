@@ -1,5 +1,5 @@
 {
-  "id": "open-north-1-5-r4",
+  "id": "open-north-1-7-r4",
   "width": 16,
   "height": 16,
   "hWalls": [
@@ -42,29 +42,29 @@
   ],
   "robots": {
     "red": [
-      11,
-      15
+      9,
+      0
     ],
     "green": [
-      3,
-      5
-    ],
-    "yellow": [
-      9,
+      14,
       10
     ],
+    "yellow": [
+      14,
+      13
+    ],
     "blue": [
-      9,
-      11
+      4,
+      3
     ]
   },
   "target": {
     "robot": "red",
     "cell": [
-      15,
-      9
+      7,
+      15
     ]
   },
   "mirrors": [],
-  "expected": 6
+  "expected": 9
 }

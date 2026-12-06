@@ -1,107 +1,71 @@
 {
-  "id": "mirror-scatter-1-4-r5",
+  "id": "stock-aa8a24-1-3-r4",
   "width": 16,
   "height": 16,
   "hWalls": [
     "0xffff",
+    "0x8000",
     "0x400",
-    "0x0",
     "0x8002",
     "0x0",
     "0x140",
-    "0x2005",
-    "0x188",
-    "0x180",
-    "0x180",
-    "0x484",
-    "0x1001",
-    "0x2000",
-    "0x8208",
-    "0x20",
+    "0x5",
+    "0x2088",
+    "0x80",
+    "0x84",
+    "0x400",
+    "0x1041",
     "0x0",
+    "0x8010",
+    "0x2100",
+    "0x100",
     "0xffff"
   ],
   "vWalls": [
     "0xffff",
     "0x8",
-    "0x200",
-    "0x2040",
+    "0x0",
+    "0x8240",
+    "0x2000",
     "0x1000",
-    "0x0",
-    "0x4001",
-    "0x8190",
-    "0x580",
-    "0x2191",
-    "0x2",
-    "0x8200",
-    "0x0",
-    "0x820",
-    "0x40",
-    "0x0",
+    "0x401",
+    "0x190",
+    "0xa180",
+    "0x8100",
+    "0x202",
+    "0x4",
+    "0x800",
+    "0x400",
+    "0x4040",
+    "0x89",
     "0xffff"
   ],
   "robots": {
     "red": [
-      0,
-      8
+      7,
+      11
     ],
     "green": [
-      7,
-      12
+      1,
+      15
     ],
     "yellow": [
-      6,
-      1
+      12,
+      11
     ],
     "blue": [
       15,
-      5
-    ],
-    "black": [
-      12,
-      6
+      8
     ]
   },
   "target": {
     "robot": "red",
     "cell": [
-      9,
-      10
+      10,
+      12
     ]
   },
   "mirrors": [
-    {
-      "cell": [
-        1,
-        13
-      ],
-      "lean": "right",
-      "robot": "red"
-    },
-    {
-      "cell": [
-        11,
-        14
-      ],
-      "lean": "left",
-      "robot": "blue"
-    },
-    {
-      "cell": [
-        11,
-        7
-      ],
-      "lean": "right",
-      "robot": "red"
-    },
-    {
-      "cell": [
-        14,
-        2
-      ],
-      "lean": "left",
-      "robot": "blue"
-    },
     {
       "cell": [
         4,
@@ -120,20 +84,52 @@
     },
     {
       "cell": [
-        6,
-        12
+        9,
+        5
+      ],
+      "lean": "left",
+      "robot": "blue"
+    },
+    {
+      "cell": [
+        12,
+        0
+      ],
+      "lean": "right",
+      "robot": "red"
+    },
+    {
+      "cell": [
+        14,
+        10
+      ],
+      "lean": "right",
+      "robot": "red"
+    },
+    {
+      "cell": [
+        9,
+        11
       ],
       "lean": "right",
       "robot": "green"
     },
     {
       "cell": [
-        9,
-        12
+        1,
+        11
       ],
-      "lean": "left",
+      "lean": "right",
+      "robot": "blue"
+    },
+    {
+      "cell": [
+        3,
+        9
+      ],
+      "lean": "right",
       "robot": "yellow"
     }
   ],
-  "expected": 7
+  "expected": 9
 }

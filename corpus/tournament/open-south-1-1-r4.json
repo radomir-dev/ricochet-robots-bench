@@ -43,28 +43,28 @@
   "robots": {
     "red": [
       0,
-      14
+      4
     ],
     "green": [
-      11,
-      12
+      13,
+      0
     ],
     "yellow": [
-      8,
-      13
+      15,
+      4
     ],
     "blue": [
-      10,
-      7
+      14,
+      0
     ]
   },
   "target": {
     "robot": "red",
     "cell": [
-      13,
-      14
+      4,
+      13
     ]
   },
   "mirrors": [],
-  "expected": 5
+  "expected": 10
 }

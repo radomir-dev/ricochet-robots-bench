@@ -72,10 +72,13 @@ export async function generate(options: GenerateOptions): Promise<Tally[]> {
 }
 
 function position(layout: Layout, rng: () => number): Puzzle {
-  const mirrored = new Set(layout.mirrors.map((mirror) => `${mirror.cell.x},${mirror.cell.y}`));
+  const busy = new Set(layout.mirrors.map((mirror) => `${mirror.cell.x},${mirror.cell.y}`));
+  for (let y = 0; y < BOARD; y++) {
+    for (let x = 0; x < BOARD; x++) if (sealed(layout, x, y)) busy.add(`${x},${y}`);
+  }
   const cells: Cell[] = [];
   for (let y = 0; y < BOARD; y++) {
-    for (let x = 0; x < BOARD; x++) if (!mirrored.has(`${x},${y}`)) cells.push({ x, y });
+    for (let x = 0; x < BOARD; x++) if (!busy.has(`${x},${y}`)) cells.push({ x, y });
   }
 
   const order = shuffle(cells, rng);
@@ -93,6 +96,16 @@ function position(layout: Layout, rng: () => number): Puzzle {
     robots,
     target: { robot: "red", cell: target },
   };
+}
+
+/** A cell walled on all four sides holds a robot that can never move, so it is not a position. */
+function sealed(layout: Layout, x: number, y: number): boolean {
+  return (
+    (layout.hWalls[y] & (1 << x)) !== 0 &&
+    (layout.hWalls[y + 1] & (1 << x)) !== 0 &&
+    (layout.vWalls[x] & (1 << y)) !== 0 &&
+    (layout.vWalls[x + 1] & (1 << y)) !== 0
+  );
 }
 
 function twinned(puzzle: Puzzle): Puzzle {

@@ -42,29 +42,29 @@
   ],
   "robots": {
     "red": [
-      4,
-      1
+      0,
+      9
     ],
     "green": [
-      13,
-      11
-    ],
-    "yellow": [
-      13,
-      10
-    ],
-    "blue": [
       6,
       4
+    ],
+    "yellow": [
+      9,
+      14
+    ],
+    "blue": [
+      12,
+      6
     ]
   },
   "target": {
     "robot": "red",
     "cell": [
-      15,
+      5,
       4
     ]
   },
   "mirrors": [],
-  "expected": 4
+  "expected": 8
 }

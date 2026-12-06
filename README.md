@@ -182,10 +182,14 @@ proves its optimal depth inside `--depth-min..--depth-max`. Each kept position i
 without the fifth robot.
 
 ```sh
-rrb generate --count 5 --seed 1                    # 20 puzzles, about 80 s
-rrb harvest --puzzles corpus/tournament --out results/tournament.json
-rrb report --from results/tournament.json --group-by robots,mirrors
+rrb generate --count 10 --seed 1                      # 40 puzzles, about four minutes
+rrb harvest --puzzles corpus/tournament --time-limit 15000
+rrb report --group-by robots,mirrors
 ```
+
+The longer harness limit is not optional: the generator proves depths up to ten moves, and the
+plain baseline can take more than the default five seconds to confirm those, which would leave
+it `unverified` on its own tournament boards.
 
 `--seed` makes the draw repeatable, and the layout id in each file name says where its board
 came from: a corpus board keeps its name, an assembled one is `stock-` and a six-digit digest
