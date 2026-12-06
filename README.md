@@ -194,6 +194,14 @@ which bounces every robot, while a colour lets that colour pass straight through
 reported as such rather than as an error, because the recorded value is the thing that is
 wrong in that case.
 
+## Board analysis
+
+`src/model/components.ts` reads a board as a graph: an edge for every slide a robot can take when
+no other robot is on the board. From it come the strongly connected components, which tiles a lone
+robot can reach from a tile and which can reach it, and the transitions a helper robot can create —
+a slide cut short by another robot standing on the far side of the stopping cell. Nothing uses it
+yet; it is the table the subgoal decomposition needs.
+
 ## Rules the harness enforces
 
 1. A move names one robot and a compass direction. It slides until a wall, the board edge or
@@ -320,17 +328,23 @@ path exists. That makes the returned depth unprovable in general, and on one mir
 it is also a move longer than the optimum, which the harness reports as `suboptimal` rather
 than smoothing over. The solver is left exactly as it behaves, because that is what it is.
 
-**`src/solvers/srd/`** runs `srd` and `srd-fast`, a reconstruction of the subgoal search from
-Hůla, Adamczyk and Janota's *Fast Heuristic for Ricochet Robots*, in process. The paper
-publishes no code and omits its realizability check, so this is an independent build of the
-idea: help trees where each robot helps at most once, branch and bound over relaxed distances,
-and every candidate replayed before it is returned. `srd` adds a refining pass and is slower;
-`srd-fast` is the fast pass alone.
+**`src/solvers/subgoals.ts`** decomposes the goal the way Hůla, Adamczyk and Janota describe in
+*Fast Heuristic for Ricochet Robots*: where the target robot cannot reach its tile alone, the
+component graph names a transition a helper can create, and the helper is planned into place —
+recursively, with each robot helping once — before the assisted slide. Plans are executed one
+move at a time and rebuilt whenever a slide stops short, which is how a plan survives the robots
+it did not account for.
 
-Neither proves optimality, so an answer only counts as `legal` when it matches the recorded
-depth and is otherwise `unverified`. They are the fastest solvers here by a wide margin —
-milliseconds where the others take seconds — and on the deep tournament boards they give up one
-or two moves to do it.
+It reports `complete: false` on purpose: the paper proves optimality only inside a restricted
+space, so the depth is a found solution, not a bound. It also only argues about boards where a
+slide keeps its heading, so it declares no mirrors.
+
+**`src/solvers/srd/`** runs `srd` and `srd-fast`, a second independent build of the same paper,
+vendored from the rrb-new-solvers bundle. Where `subgoals.ts` plans against the component graph,
+this one branches over help trees with a relaxed-distance bound and replays every candidate
+before returning it; `srd` adds a refining pass, `srd-fast` is the fast pass alone. Two builds
+of one idea are here on purpose: they answer the same boards at very different speeds and
+depths, which is exactly what a benchmark should show.
 
 ## Validation
 
@@ -341,7 +355,9 @@ A result is checked in three layers, cheapest first.
    proves a solution legal, not optimal. A solver that cannot represent the puzzle says
    `unsupported` and is left out of the notes rather than counted as a failure.
 2. `expected` in the puzzle file gives an independently established depth. A solver that
-   returns a longer one is `suboptimal`.
+   returns a longer one is `suboptimal`; one that returns exactly it is `legal` even when its
+   own search stopped early, because the file already proves the depth. Only puzzles without
+   a recorded depth can end `unverified`.
 3. Two independent solvers agreeing on a depth, where at least one of them proves it by
    exhaustive search, is what turns a number into a claim.
 

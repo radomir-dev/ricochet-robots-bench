@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { JohnnoelSolver } from "./johnnoel/solver";
 import { NaiveBfsSolver } from "./naive";
 import { srdSolvers } from "./srd";
+import { SubgoalSolver } from "./subgoals";
 import type { Capabilities } from "./capabilities";
 import { asCapabilities } from "./capabilities_manifest";
 import { SubprocessSolver } from "./subprocess";
@@ -39,6 +40,9 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
 
   const johnnoel = new JohnnoelSolver();
   solvers.set(johnnoel.name, { solver: johnnoel, origin: "builtin" });
+
+  const subgoals = new SubgoalSolver();
+  solvers.set(subgoals.name, { solver: subgoals, origin: "builtin" });
 
   for (const entry of await readManifests(adaptersDir)) {
     const solver = entry.kind === "process" ? new SubprocessSolver(entry) : await loadModuleSolver(entry);
