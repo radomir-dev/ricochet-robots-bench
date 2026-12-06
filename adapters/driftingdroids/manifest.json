@@ -1,0 +1,6 @@
+{
+  "name": "driftingdroids",
+  "version": "0.1.0",
+  "command": ["sh", "run.sh"],
+  "capabilities": { "mirrors": false }
+}

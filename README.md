@@ -280,6 +280,15 @@ is why reducing five robots to four is not allowed: a robot is an obstacle but a
 removing one can add a move, and the reduction is neither a relaxation nor a restriction. Its
 results on `corpus/quad/` match the baseline exactly.
 
+**`adapters/driftingdroids/`** runs Michael Henke's DriftingDroids, the most complete implementation
+of the game, with the solver called directly instead of through its GUI. `build.sh` pins the
+upstream commit and compiles its model package on first use, so the first run needs `git`, a JDK
+and network; nothing is vendored. It handles four or five robots on any board it can represent,
+but has no mirrors, and says so rather than guessing.
+
+It also enforces one rule this harness does not: the active robot must change direction before
+it reaches the goal, so it will not finish on a single straight slide. The adapter spots those
+boards and answers them itself, which is why `one-move` comes back as one move rather than three.
 **`adapters/lireer-rust/`** runs Lireer's solver, using its A*. `build.sh` pins the upstream
 commit and runs `cargo build` on first use, so the first run needs Rust and network; nothing is
 vendored because the repository carries no license. JSON stops at the adapter: the Rust program
@@ -312,5 +321,5 @@ A result is checked in three layers, cheapest first.
    exhaustive search, is what turns a number into a claim.
 
 The baseline is exhaustive, so on every puzzle it finishes it proves the depth it reports.
-Kevin Cox's solver agrees with it on all twelve, and settles the fourteenth-move board the
-baseline cannot reach.
+Kevin Cox's solver agrees with it on all twelve, DriftingDroids on the six without mirrors, and
+Kevin Cox settles the fourteenth-move board the baseline cannot reach.
