@@ -39,9 +39,11 @@ export function parseTags(value: string): TagKey[] {
     });
 }
 
+export type Wanted = Array<readonly [TagKey, string]>;
+
 /** `--where robots=5,mirrors=true`, compared as text so numbers and booleans behave alike. */
-export function tagFilter(value: string): (puzzle: Puzzle) => boolean {
-  const wanted = value
+export function parseWhere(value: string): Wanted {
+  return value
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean)
@@ -52,9 +54,13 @@ export function tagFilter(value: string): (puzzle: Puzzle) => boolean {
       }
       return [key as TagKey, expected] as const;
     });
+}
 
-  return (puzzle) => {
-    const tags = puzzleTags(puzzle);
-    return wanted.every(([key, expected]) => tagValue(tags, key) === expected);
-  };
+export function tagsMatch(tags: PuzzleTags, wanted: Wanted): boolean {
+  return wanted.every(([key, expected]) => tagValue(tags, key) === expected);
+}
+
+export function tagFilter(value: string): (puzzle: Puzzle) => boolean {
+  const wanted = parseWhere(value);
+  return (puzzle) => tagsMatch(puzzleTags(puzzle), wanted);
 }

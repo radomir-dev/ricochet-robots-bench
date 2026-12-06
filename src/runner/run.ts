@@ -29,6 +29,18 @@ export interface RunOptions extends SolveOptions {
   repeat?: number;
 }
 
+const FAILING: ReadonlySet<Verdict> = new Set(["illegal", "error", "suboptimal"]);
+
+/** Whether this verdict is a failure rather than an answer. */
+export function failing(verdict: Verdict): boolean {
+  return FAILING.has(verdict);
+}
+
+/** Whether a run saw something it should not have: an illegal or slow answer, or a crash. */
+export function failed(records: RunRecord[]): boolean {
+  return records.some((record) => failing(record.verdict));
+}
+
 export async function benchmark(puzzles: Puzzle[], solvers: Solver[], options: RunOptions = {}): Promise<RunRecord[]> {
   const records: RunRecord[] = [];
   for (const puzzle of puzzles) {

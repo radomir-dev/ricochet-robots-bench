@@ -1,17 +1,14 @@
 #!/usr/bin/env node
-import { loadPuzzles, readJsonFile } from "./model/load";
+import { readJsonFile } from "./model/load";
 import { parsePuzzle } from "./model/puzzle";
 import { replay } from "./model/referee";
 import { parseSolution } from "./model/solution";
-import { benchmark, judge, type RunRecord, type RunOptions } from "./runner/run";
-import { notes, table } from "./runner/report";
-import { METRICS, sortByRank, type Metric } from "./runner/rank";
-import { grouped, leaderboard, pivot } from "./runner/summary";
-import { parseTags, tagFilter } from "./model/tags";
+import { failing, judge } from "./runner/run";
 import { incompatibility } from "./solvers/capabilities";
 import { loadSolvers } from "./solvers/registry";
+import { bench } from "./cli_bench";
 import { listPuzzles, listSolvers } from "./cli_list";
-import { adaptersOf, flag, numberFlag, parseFlags, required, type Flags } from "./cli_args";
+import { adaptersOf, flag, numberFlag, parseFlags, required } from "./cli_args";
 
 const DEFAULT_TIME_LIMIT_MS = 5_000;
 
@@ -20,9 +17,10 @@ const USAGE = `ricochet-robots-bench
   rrb solvers [--adapters <dir>]
   rrb puzzles [<dir>]
   rrb solve --puzzle <file> [--solver <name>] [--max-states <n>] [--time-limit <ms>]
-  rrb run [--puzzles <dir>] [--solvers <a,b>] [--repeat <n>] [--adapters <dir>]
-  rrb report [--metric solve|wall|states] [--group-by robots,mirrors,size]
-             [--where robots=5,mirrors=true] [--puzzles <dir>] [--solvers <a,b>]
+  rrb bench [--view pivot,leaderboard|table|grouped] [--metric solve|wall|states]
+            [--where robots=5,mirrors=true] [--group-by robots,mirrors,size]
+            [--from latest|<file>] [--out <file>]
+            [--puzzles <dir>] [--solvers <a,b>] [--repeat <n>] [--adapters <dir>]
   rrb validate --puzzle <file> --solution <file>
 
 Adapters are discovered in <dir>/<name>/manifest.json, default directory "adapters".`;
@@ -36,10 +34,12 @@ async function main(argv: string[]): Promise<number> {
       return listPuzzles(rest);
     case "solve":
       return solveOne(rest);
+    case "bench":
+      return bench(rest);
     case "run":
-      return runAll(rest);
     case "report":
-      return reportAll(rest);
+      console.error(`"${command}" is now "bench"; see rrb --help`);
+      return 1;
     case "validate":
       return validateOne(rest);
     case undefined:
@@ -85,63 +85,7 @@ async function solveOne(args: string[]): Promise<number> {
   for (const [index, move] of (result.moves ?? []).entries()) {
     console.log(`  ${String(index + 1).padStart(3)}       ${move.robot} ${move.dir}`);
   }
-  return FAILING.has(verdict) ? 1 : 0;
-}
-
-async function runAll(args: string[]): Promise<number> {
-  const records = await collect(parseFlags(args));
-  console.log(table(sortByRank(records, "solve")));
-  console.log(`\n${notes(records)}`);
-  return failed(records) ? 1 : 0;
-}
-
-async function reportAll(args: string[]): Promise<number> {
-  const flags = parseFlags(args);
-  const metric = metricOf(flags);
-  const records = await collect(flags);
-
-  console.log(`metric: ${metric === "solve" ? "solve ms" : metric === "wall" ? "wall ms" : "states"}`);
-  const groupBy = flag(flags, "group-by");
-  if (groupBy === undefined) {
-    console.log(`\n${pivot(records, metric)}`);
-    console.log(`\n${leaderboard(records, metric)}`);
-  } else {
-    console.log(`\n${grouped(records, metric, parseTags(groupBy))}`);
-  }
-  console.log(`\n${notes(records)}`);
-  return failed(records) ? 1 : 0;
-}
-
-async function collect(flags: Flags): Promise<RunRecord[]> {
-  const where = flag(flags, "where");
-  const loaded = await loadPuzzles(flag(flags, "puzzles") ?? "corpus");
-  const puzzles = where === undefined ? loaded : loaded.filter(tagFilter(where));
-  if (puzzles.length === 0) throw new Error("no puzzles match --where");
-  const available = await loadSolvers(adaptersOf(flags));
-  const wanted = (flag(flags, "solvers") ?? [...available.keys()].join(","))
-    .split(",")
-    .map((name) => name.trim())
-    .filter(Boolean);
-  const solvers = wanted.map((name) => {
-    const info = available.get(name);
-    if (!info) throw new Error(`unknown solver "${name}"; available: ${[...available.keys()].join(", ")}`);
-    return info.solver;
-  });
-
-  const options: RunOptions = {
-    repeat: numberFlag(flags, "repeat") ?? 3,
-    maxStates: numberFlag(flags, "max-states"),
-    timeLimitMs: numberFlag(flags, "time-limit") ?? DEFAULT_TIME_LIMIT_MS,
-  };
-  return benchmark(puzzles, solvers, options);
-}
-
-function metricOf(flags: Flags): Metric {
-  const raw = flag(flags, "metric") ?? "solve";
-  if (!(METRICS as readonly string[]).includes(raw)) {
-    throw new Error(`--metric must be one of ${METRICS.join(", ")}`);
-  }
-  return raw as Metric;
+  return failing(verdict) ? 1 : 0;
 }
 
 async function validateOne(args: string[]): Promise<number> {
@@ -161,12 +105,6 @@ async function validateOne(args: string[]): Promise<number> {
     console.log(`  ${color.padEnd(7)} (${cell.x}, ${cell.y})`);
   }
   return verdict.legal ? 0 : 1;
-}
-
-const FAILING: ReadonlySet<RunRecord["verdict"]> = new Set(["illegal", "error", "suboptimal"]);
-
-function failed(records: RunRecord[]): boolean {
-  return records.some((record) => FAILING.has(record.verdict));
 }
 
 main(process.argv.slice(2))
