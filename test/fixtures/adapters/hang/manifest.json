@@ -1,0 +1,5 @@
+{
+  "name": "fixture-hang",
+  "version": "0.0.1",
+  "command": ["node", "index.mjs"]
+}
