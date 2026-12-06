@@ -1,0 +1,135 @@
+{
+  "id": "stock-894320-1-7-r4",
+  "width": 16,
+  "height": 16,
+  "hWalls": [
+    "0xffff",
+    "0x89",
+    "0x4040",
+    "0x400",
+    "0x800",
+    "0x4",
+    "0x202",
+    "0x8100",
+    "0xa000",
+    "0x0",
+    "0x0",
+    "0x4102",
+    "0x400",
+    "0x840",
+    "0x2005",
+    "0x8088",
+    "0xffff"
+  ],
+  "vWalls": [
+    "0xffff",
+    "0x801",
+    "0x20",
+    "0x4001",
+    "0x0",
+    "0x80",
+    "0x100",
+    "0x9004",
+    "0x8000",
+    "0x0",
+    "0x20",
+    "0x1008",
+    "0x0",
+    "0x4101",
+    "0x84",
+    "0x8480",
+    "0xffff"
+  ],
+  "robots": {
+    "red": [
+      6,
+      12
+    ],
+    "green": [
+      12,
+      7
+    ],
+    "yellow": [
+      14,
+      12
+    ],
+    "blue": [
+      8,
+      6
+    ]
+  },
+  "target": {
+    "robot": "red",
+    "cell": [
+      15,
+      3
+    ]
+  },
+  "mirrors": [
+    {
+      "cell": [
+        5,
+        6
+      ],
+      "lean": "right",
+      "robot": "blue"
+    },
+    {
+      "cell": [
+        0,
+        3
+      ],
+      "lean": "left",
+      "robot": "red"
+    },
+    {
+      "cell": [
+        10,
+        1
+      ],
+      "lean": "left",
+      "robot": "red"
+    },
+    {
+      "cell": [
+        11,
+        6
+      ],
+      "lean": "left",
+      "robot": "green"
+    },
+    {
+      "cell": [
+        12,
+        9
+      ],
+      "lean": "left",
+      "robot": "blue"
+    },
+    {
+      "cell": [
+        14,
+        11
+      ],
+      "lean": "left",
+      "robot": "yellow"
+    },
+    {
+      "cell": [
+        4,
+        9
+      ],
+      "lean": "right",
+      "robot": "green"
+    },
+    {
+      "cell": [
+        5,
+        15
+      ],
+      "lean": "left",
+      "robot": "yellow"
+    }
+  ],
+  "expected": 8
+}

@@ -8,6 +8,7 @@ import { incompatibility } from "./solvers/capabilities";
 import { loadSolvers } from "./solvers/registry";
 import { harvest } from "./cli_harvest";
 import { report } from "./cli_report";
+import { generateBoards } from "./cli_generate";
 import { listPuzzles, listSavedRuns, listSolvers } from "./cli_list";
 import { adaptersOf, flag, numberFlag, parseFlags, required } from "./cli_args";
 
@@ -23,6 +24,8 @@ const USAGE = `ricochet-robots-bench
   rrb report [--from latest|<file>] [--view pivot,leaderboard,best,scenarios,table,grouped]
              [--metric solve|wall|states] [--where robots=5,mirrors=true]
              [--group-by robots,mirrors,size] [--solvers <a,b>]
+  rrb generate [--puzzles <dir>[,<dir>]] [--count <n>] [--depth-min <n>] [--depth-max <n>]
+               [--seed <n>] [--out <dir>] [--max-states <n>] [--time-limit <ms>] [--attempts <n>]
   rrb runs [--dir <dir>]
   rrb validate --puzzle <file> --solution <file>
 
@@ -41,6 +44,8 @@ async function main(argv: string[]): Promise<number> {
       return harvest(rest);
     case "report":
       return report(rest);
+    case "generate":
+      return generateBoards(rest);
     case "runs":
       return listSavedRuns(rest);
     case "bench":

@@ -21,6 +21,7 @@ like.
 | Command | What it does |
 | --- | --- |
 | `rrb harvest` | Solve the puzzle directories with every solver and save the answers. |
+| `rrb generate [--count n] [--seed n]` | Write proven positions on stock boards to `corpus/tournament`. |
 | `rrb report [--from latest\|<file>]` | Render a saved run. Never solves. |
 | `rrb runs` | List the saved runs, newest first. |
 | `rrb solvers` | List the built-in solver and every adapter, with the scope each one declares. |
@@ -165,6 +166,40 @@ away can make a puzzle harder. Both happen here: `mirror-tangle` needs five move
 black robot and seven without, `mirror-diagonal` seven and eight, while `mirror-pair-south`
 needs six either way. A solver that sees fewer robots is answering a different question, not a
 looser one, and has to say so rather than report a depth.
+
+### Tournaments
+
+`corpus/tournament/` holds generated positions rather than photographed ones, for the four
+categories that a solver can be strong in: five robots or four, with mirrors or without. Every
+board there stands on a stock 16 by 16 layout, so the walls and mirrors are ones that exist on
+a real table, and only the robots and the target are drawn.
+
+`rrb generate` writes them: it takes each layout from the corpus, and half the mirrored boards
+from a random assembly of the four quarter tiles transcribed in `src/generate/quarters.ts`,
+places five robots and a target at random, and keeps a position only when an exhaustive search
+proves its optimal depth inside `--depth-min..--depth-max`. Each kept position is written twice,
+`-r5` and `-r4` with the black robot removed, so a pair answers the same position with and
+without the fifth robot.
+
+```sh
+rrb generate --count 10 --seed 1                      # 40 puzzles, about four minutes
+rrb harvest --puzzles corpus/tournament --time-limit 15000
+rrb report --group-by robots,mirrors
+```
+
+The longer harness limit is not optional: the generator proves depths up to ten moves, and the
+plain baseline can take more than the default five seconds to confirm those, which would leave
+it `unverified` on its own tournament boards.
+
+`--seed` makes the draw repeatable, and the layout id in each file name says where its board
+came from: a corpus board keeps its name, an assembled one is `stock-` and a six-digit digest
+of the four quarters and their turns. Generation adds to the directory rather than replacing
+it, so remove `corpus/tournament/` before drawing a different seed, or the two tournaments
+will be harvested together.
+
+The catalogue carries four sets of quarter tiles, but only one set records its mirrors, so only
+that set is transcribed here. A board assembled from the others would have the right walls and
+the wrong mirrors, which is not a board that exists.
 
 ## Puzzle format
 
