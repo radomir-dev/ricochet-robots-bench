@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { JohnnoelSolver } from "./johnnoel/solver";
 import { NaiveBfsSolver } from "./naive";
+import { scenarioPortfolio } from "./portfolio";
 import type { Capabilities } from "./capabilities";
 import { asCapabilities } from "./capabilities_manifest";
 import { SubprocessSolver } from "./subprocess";
@@ -44,6 +45,9 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
     if (solvers.has(solver.name)) throw new Error(`adapter ${entry.path}: solver name "${solver.name}" is already taken`);
     solvers.set(solver.name, { solver, origin: "adapter" });
   }
+
+  const portfolio = scenarioPortfolio((name) => solvers.get(name)?.solver);
+  if (portfolio) solvers.set(portfolio.name, { solver: portfolio, origin: "builtin" });
   return solvers;
 }
 
