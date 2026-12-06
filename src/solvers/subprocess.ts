@@ -1,12 +1,14 @@
 import { spawn } from "node:child_process";
 import type { Puzzle } from "../model/puzzle";
 import { parseSolution } from "../model/solution";
+import type { Capabilities } from "./capabilities";
 import type { SolveOptions, SolveResult, Solver } from "./types";
 
 export interface AdapterManifest {
   name: string;
   version: string;
   command: string[];
+  capabilities: Capabilities;
   /** Absolute directory the command runs in, normally the adapter's own folder. */
   dir: string;
 }
@@ -19,6 +21,7 @@ export interface AdapterManifest {
 export class SubprocessSolver implements Solver {
   readonly name: string;
   readonly version: string;
+  readonly capabilities: Capabilities;
   private readonly manifest: AdapterManifest;
   private readonly timeoutMs: number;
 
@@ -26,6 +29,7 @@ export class SubprocessSolver implements Solver {
     this.manifest = manifest;
     this.name = manifest.name;
     this.version = manifest.version;
+    this.capabilities = manifest.capabilities;
     this.timeoutMs = timeoutMs;
   }
 

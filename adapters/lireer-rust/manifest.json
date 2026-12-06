@@ -1,0 +1,6 @@
+{
+  "name": "lireer",
+  "version": "0.1.0",
+  "command": ["node", "index.mjs"],
+  "capabilities": { "robots": [1, 2, 3, 4], "mirrors": false }
+}

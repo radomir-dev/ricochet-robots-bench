@@ -28,7 +28,7 @@ describe("adapter protocol", () => {
 
   it("kills an adapter that never answers", async () => {
     const hang = new SubprocessSolver(
-      { name: "fixture-hang", version: "0.0.1", command: ["node", "index.mjs"], dir: resolve(adapters, "hang") },
+      { name: "fixture-hang", version: "0.0.1", command: ["node", "index.mjs"], capabilities: {}, dir: resolve(adapters, "hang") },
       100,
     );
     await expect(hang.solve(puzzle)).rejects.toThrow(/no answer within 100 ms/);
