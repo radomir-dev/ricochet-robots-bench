@@ -320,7 +320,9 @@ A result is checked in three layers, cheapest first.
    proves a solution legal, not optimal. A solver that cannot represent the puzzle says
    `unsupported` and is left out of the notes rather than counted as a failure.
 2. `expected` in the puzzle file gives an independently established depth. A solver that
-   returns a longer one is `suboptimal`.
+   returns a longer one is `suboptimal`; one that returns exactly it is `legal` even when its
+   own search stopped early, because the file already proves the depth. Only puzzles without
+   a recorded depth can end `unverified`.
 3. Two independent solvers agreeing on a depth, where at least one of them proves it by
    exhaustive search, is what turns a number into a claim.
 
