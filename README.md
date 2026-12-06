@@ -320,6 +320,18 @@ path exists. That makes the returned depth unprovable in general, and on one mir
 it is also a move longer than the optimum, which the harness reports as `suboptimal` rather
 than smoothing over. The solver is left exactly as it behaves, because that is what it is.
 
+**`src/solvers/srd/`** runs `srd` and `srd-fast`, a reconstruction of the subgoal search from
+Hůla, Adamczyk and Janota's *Fast Heuristic for Ricochet Robots*, in process. The paper
+publishes no code and omits its realizability check, so this is an independent build of the
+idea: help trees where each robot helps at most once, branch and bound over relaxed distances,
+and every candidate replayed before it is returned. `srd` adds a refining pass and is slower;
+`srd-fast` is the fast pass alone.
+
+Neither proves optimality, so an answer only counts as `legal` when it matches the recorded
+depth and is otherwise `unverified`. They are the fastest solvers here by a wide margin —
+milliseconds where the others take seconds — and on the deep tournament boards they give up one
+or two moves to do it.
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
