@@ -53,6 +53,12 @@ export function marker(record: RunRecord): string {
   }
 }
 
+/** The depth established for a puzzle, or infinity when nobody recorded one. */
+export function recordedDepth(records: RunRecord[]): number {
+  const expected = records.find((record) => record.expected !== undefined)?.expected;
+  return expected ?? Number.POSITIVE_INFINITY;
+}
+
 /** Fewer moves first; time only separates solvers that found equally good answers. */
 export function compare(left: RunRecord, right: RunRecord, metric: Metric): number {
   const moves =
