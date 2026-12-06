@@ -1,6 +1,8 @@
 import type { Puzzle } from "../model/puzzle";
 import { replay } from "../model/referee";
 import type { SolveResult } from "../model/solution";
+import { puzzleTags, type PuzzleTags } from "../model/tags";
+import { describeCapabilities, supports } from "../solvers/capabilities";
 import type { SolveOptions, Solver } from "../solvers/types";
 
 export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "unsupported" | "error";
@@ -11,6 +13,7 @@ export interface RunRecord {
   /** -1 when the solver reports that no solution exists. */
   depth: number;
   expected?: number;
+  tags: PuzzleTags;
   moves: number;
   verdict: Verdict;
   detail: string;
@@ -59,6 +62,24 @@ export function judge(puzzle: Puzzle, result: SolveResult): { verdict: Verdict; 
 }
 
 async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Promise<RunRecord> {
+  const base = {
+    puzzle: puzzle.id,
+    solver: solver.name,
+    expected: puzzle.expected,
+    tags: puzzleTags(puzzle),
+  };
+  if (!supports(solver.capabilities, puzzle)) {
+    return {
+      ...base,
+      wallMs: Number.POSITIVE_INFINITY,
+      depth: -1,
+      moves: 0,
+      verdict: "unsupported",
+      detail: `outside its declared scope: ${describeCapabilities(solver.capabilities)}`,
+      complete: false,
+    };
+  }
+
   const repeat = Math.max(1, options.repeat ?? 3);
   const solveOptions: SolveOptions = { maxStates: options.maxStates, timeLimitMs: options.timeLimitMs };
   const timings: number[] = [];
@@ -78,21 +99,26 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
     }
   }
 
-  const base = {
-    puzzle: puzzle.id,
-    solver: solver.name,
-    wallMs: timing(timings) ?? Number.POSITIVE_INFINITY,
-    solveMs: timing(reported),
-  };
+  const measured = { ...base, wallMs: timing(timings) ?? Number.POSITIVE_INFINITY, solveMs: timing(reported) };
   if (!result) {
-    return { ...base, depth: -1, moves: 0, verdict: "error", detail: failure, complete: false };
+    return { ...measured, depth: -1, moves: 0, verdict: "error", detail: failure, complete: false };
+  }
+
+  if (result.unsupported) {
+    return {
+      ...measured,
+      depth: -1,
+      moves: 0,
+      verdict: "error",
+      detail: `declares support but declined: ${result.unsupported}`,
+      complete: false,
+    };
   }
 
   const { verdict, detail } = judge(puzzle, result);
   return {
-    ...base,
+    ...measured,
     depth: result.depth,
-    expected: puzzle.expected,
     moves: result.moves?.length ?? 0,
     verdict,
     detail,

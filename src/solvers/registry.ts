@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { NaiveBfsSolver } from "./naive";
+import { asCapabilities, type Capabilities } from "./capabilities";
 import { SubprocessSolver, type AdapterManifest } from "./subprocess";
 import type { Solver } from "./types";
 
@@ -58,5 +59,6 @@ function asManifest(raw: unknown, dir: string, path: string): AdapterManifest {
   if (!Array.isArray(command) || command.length === 0 || !command.every((part) => typeof part === "string")) {
     throw new Error(`${path}: command must be a non-empty array of strings`);
   }
-  return { name, version: (version as string | undefined) ?? "0.0.0", command, dir };
+  const capabilities: Capabilities = asCapabilities(manifest.capabilities, `${path}: capabilities`);
+  return { name, version: (version as string | undefined) ?? "0.0.0", command, dir, capabilities };
 }

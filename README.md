@@ -8,56 +8,101 @@ is either reproduced move by move or reported as illegal.
 
 ```sh
 npm install
-npm run rrb -- run
+npm run rrb -- report
 ```
 
 ```
-puzzle             solver         depth  expected  moves  verdict  states  wall ms  solve ms
-------             ------         -----  --------  -----  -------  ------  -------  --------
-mirror-bounce      naive-bfs      1      1         1      legal    2       0.1      0.1
-mirror-bounce      kevincox-wasm  1      1         1      legal    1       98.7     2.0
-mirror-diagonal    naive-bfs      7      7         7      legal    24089   204.1    204.1
-mirror-diagonal    kevincox-wasm  7      7         7      legal    1815    94.5     2.9
-mirror-pair-north  naive-bfs      7      7         7      legal    258858  2525.8   2525.8
-mirror-pair-north  kevincox-wasm  7      7         7      legal    6142    119.3    5.7
-mirror-pair-south  naive-bfs      6      6         6      legal    84290   697.8    697.8
-mirror-pair-south  kevincox-wasm  6      6         6      legal    721     97.0     2.5
-mirror-scatter     naive-bfs      7      7         7      legal    5785    50.4     50.4
-mirror-scatter     kevincox-wasm  7      7         7      legal    813     95.3     2.6
-mirror-tangle      naive-bfs      5      5         5      legal    6863    58.2     58.2
-mirror-tangle      kevincox-wasm  5      5         5      legal    513     96.7     2.4
-one-move           naive-bfs      1      1         1      legal    2       0.0      0.0
-one-move           kevincox-wasm  1      1         1      legal    1       116.5    2.5
-open-east          naive-bfs      5      5         5      legal    25766   197.0    197.0
-open-east          kevincox-wasm  5      5         5      legal    357     98.2     2.4
-open-north         naive-bfs      8      8         8      legal    43698   409.4    409.4
-open-north         kevincox-wasm  8      8         8      legal    2502    95.1     2.9
-open-south         naive-bfs      5      5         5      legal    2811    18.2     18.2
-open-south         kevincox-wasm  5      5         5      legal    48      93.1     2.2
-open-twin          naive-bfs      6      6         6      legal    36168   266.4    266.4
-open-twin          kevincox-wasm  6      6         6      legal    468     91.2     2.4
-two-moves          naive-bfs      2      2         2      legal    8       0.0      0.0
-two-moves          kevincox-wasm  2      2         2      legal    11      95.9     2.2
+metric: solve ms
 
-all results replayed cleanly
+puzzle             opt  naive-bfs      fogleman  kevincox-wasm
+------             ---  ---------      --------  -------------
+mirror-bounce        1  ✓ 0.1 ★        –         –
+one-move             1  ✓ 0.0 ★        –         –
+two-moves            2  ✓ 0.0 ★        –         –
+mirror-tangle        5  ✓ 61.4 24×     –         ✓ 2.6 ★
+open-east            5  ✓ 179.6 77×    –         ✓ 2.3 ★
+open-south           5  ✓ 18.1 8.1×    –         ✓ 2.2 ★
+mirror-pair-south    6  ✓ 829.3 332×   –         ✓ 2.5 ★
+open-twin            6  ✓ 314.8 131×   –         ✓ 2.4 ★
+mirror-diagonal      7  ✓ 212.1 72×    –         ✓ 3.0 ★
+mirror-pair-north    7  ✓ 2526.1 684×  –         ✓ 3.7 ★
+mirror-scatter       7  ✓ 53.0 21×     –         ✓ 2.5 ★
+open-north           8  ✓ 403.1 136×   –         ✓ 3.0 ★
+
+solver         legal  optimal  excess  wins  geomean    setup
+------         -----  -------  ------  ----  -------    -----
+naive-bfs      12/12    12/12       0     3  25.8 ms   0.0 ms
+kevincox-wasm    9/9      9/9       0     9   2.7 ms  89.3 ms
+fogleman           -        -       0     0        -        -
 ```
 
-Two solvers, twelve boards, the same depth every time, and a factor of ten to fifty between
-them in states visited.
+## How results are ranked
 
-## What the columns say
+Fewer moves wins. Time only separates solvers that found equally long answers. That single
+rule decides every table, every star and every sort order.
+
+In the pivot table each cell is a verdict and a number: `✓` legal and optimal, `+2` legal but
+two moves long, `✗` illegal, `⏱` gave up, `–` outside the solver's declared scope, `!` failed.
+The `★` marks the puzzle's winner by moves and then time. A multiple such as `684×` is the
+time against the fastest solver **that found an answer as short as this one**, so a fast wrong
+answer never sets the bar for anyone else. Rows sort by depth, so the board that needs the
+most moves sits at the bottom.
+
+The leaderboard sorts by answers found, then total moves beyond optimal, then geometric mean
+time. The mean is geometric because one two-second puzzle would otherwise drown out eleven
+fast ones, and it covers only the puzzles that solver actually solved.
+
+`setup` is wall time minus the time the solver reported for itself: process start, runtime
+load, disk. It is reported once, here, so that `metric: solve` measures search rather than
+startup. On this machine the WebAssembly adapter spends about 90 ms starting and about 3 ms
+looking.
+
+## Scopes and buckets
+
+A solver declares what it accepts, and the harness never asks it anything else.
+
+```json
+{ "name": "fogleman", "capabilities": { "robots": [4], "mirrors": false } }
+```
+
+Puzzles are tagged from the board itself — robot count, mirrors, size, depth — so the tags
+cannot drift away from the files. `rrb report --group-by robots` then gives each bucket its
+own leaderboard, and a solver that cannot enter a bucket is left out of it rather than shown
+as a row of misses:
+
+```
+robots = 4 · 4 puzzles, provisional under 10
+solver     legal  optimal  excess  wins  geomean    setup
+------     -----  -------  ------  ----  -------    -----
+fogleman     4/4      4/4       0     4   1.9 ms  76.8 ms
+naive-bfs    4/4      4/4       0     0  52.3 ms   0.0 ms
+```
+
+`--where robots=5,mirrors=true` filters before anything runs, and `--group-by robots,mirrors`
+splits on both at once. Buckets under ten puzzles are marked provisional, because at that size
+one unusual board can turn the ranking over.
+
+A solver that answers `unsupported` for something it declared it supports is reported as an
+error, since that is a bug rather than a scope.
+
+## The raw table
+
+`rrb run` prints one row per answer, with the columns the summary leaves out:
 
 `depth` is the move count the solver claims, `expected` the depth established for that puzzle
 elsewhere, and `moves` the length of the move list it returned. They agree when a solver is
 right and disagree when it is not, which is the point of showing all three.
 
-`states` is what separates a good solver from a lucky one: both solvers above are optimal,
-and one gets there by looking at fifty times fewer arrangements.
+`states` is what separates a good solver from a lucky one: on `mirror-tangle` both solvers are
+optimal, and one gets there by looking at thirteen times fewer arrangements.
 
 `wall ms` includes starting a process for an adapter and loading its runtime, so it measures
 the cost of asking, not the cost of solving. `solve ms` is the number the solver reported for
 itself, which is the one to compare algorithms with. For a solver that reports nothing it
 shows the wall time, because that is all there is.
+
+Rows are ordered by the same rule as everything else: within a puzzle, the shortest answer
+first, then the fastest.
 
 The baseline stops at 5 seconds or a million visited states. A solve that hits either limit
 is reported as `unverified` rather than given a number, and `--time-limit` / `--max-states`
@@ -70,7 +115,8 @@ raise them.
 | `rrb solvers` | List the built-in solver and every adapter under `adapters/`. |
 | `rrb puzzles [dir]` | List the puzzles in a directory. |
 | `rrb solve --puzzle f.json [--solver name]` | Solve one puzzle and print the move list plus the replay verdict. |
-| `rrb run [--puzzles dir] [--solvers a,b] [--repeat n]` | Solve the corpus with each solver and print the table. |
+| `rrb run [--puzzles dir] [--solvers a,b] [--repeat n]` | Solve the corpus with each solver and print one row per answer. |
+| `rrb report [--metric solve\|wall\|states] [--group-by robots,mirrors] [--where robots=5]` | The pivot table and the leaderboard. |
 | `rrb validate --puzzle f.json --solution s.json` | Replay a move list from anywhere and report whether it is legal. |
 
 `--repeat` runs each solve several times and reports the median.
@@ -168,8 +214,16 @@ return `{ depth, moves, complete }`, then register it in `src/solvers/registry.t
 line of JSON to stdin, and reads one line of JSON from stdout.
 
 ```json
-{ "name": "kevincox-rust", "version": "0.1.0", "command": ["./target/release/rrb-adapter"] }
+{
+  "name": "kevincox-rust",
+  "version": "0.1.0",
+  "command": ["./target/release/rrb-adapter"],
+  "capabilities": { "robots": [5], "mirrors": true, "sizes": ["16x16"] }
+}
 ```
+
+`capabilities` may be omitted, which means the solver accepts anything; then it answers
+`unsupported` at runtime for what it cannot express.
 
 The command runs with the adapter folder as its working directory.
 

@@ -5,7 +5,11 @@ import { replay } from "./model/referee";
 import { parseSolution } from "./model/solution";
 import { benchmark, judge, type RunRecord, type RunOptions } from "./runner/run";
 import { notes, table } from "./runner/report";
+import { METRICS, sortByRank, type Metric } from "./runner/rank";
+import { grouped, leaderboard, pivot } from "./runner/summary";
+import { parseTags, tagFilter } from "./model/tags";
 import { loadSolvers } from "./solvers/registry";
+import { adaptersOf, flag, numberFlag, parseFlags, required, type Flags } from "./cli_args";
 
 const DEFAULT_TIME_LIMIT_MS = 5_000;
 
@@ -15,6 +19,8 @@ const USAGE = `ricochet-robots-bench
   rrb puzzles [<dir>]
   rrb solve --puzzle <file> [--solver <name>] [--max-states <n>] [--time-limit <ms>]
   rrb run [--puzzles <dir>] [--solvers <a,b>] [--repeat <n>] [--adapters <dir>]
+  rrb report [--metric solve|wall|states] [--group-by robots,mirrors,size]
+             [--where robots=5,mirrors=true] [--puzzles <dir>] [--solvers <a,b>]
   rrb validate --puzzle <file> --solution <file>
 
 Adapters are discovered in <dir>/<name>/manifest.json, default directory "adapters".`;
@@ -30,6 +36,8 @@ async function main(argv: string[]): Promise<number> {
       return solveOne(rest);
     case "run":
       return runAll(rest);
+    case "report":
+      return reportAll(rest);
     case "validate":
       return validateOne(rest);
     case undefined:
@@ -93,8 +101,34 @@ async function solveOne(args: string[]): Promise<number> {
 }
 
 async function runAll(args: string[]): Promise<number> {
+  const records = await collect(parseFlags(args));
+  console.log(table(sortByRank(records, "solve")));
+  console.log(`\n${notes(records)}`);
+  return failed(records) ? 1 : 0;
+}
+
+async function reportAll(args: string[]): Promise<number> {
   const flags = parseFlags(args);
-  const puzzles = await loadPuzzles(flag(flags, "puzzles") ?? "corpus");
+  const metric = metricOf(flags);
+  const records = await collect(flags);
+
+  console.log(`metric: ${metric === "solve" ? "solve ms" : metric === "wall" ? "wall ms" : "states"}`);
+  const groupBy = flag(flags, "group-by");
+  if (groupBy === undefined) {
+    console.log(`\n${pivot(records, metric)}`);
+    console.log(`\n${leaderboard(records, metric)}`);
+  } else {
+    console.log(`\n${grouped(records, metric, parseTags(groupBy))}`);
+  }
+  console.log(`\n${notes(records)}`);
+  return failed(records) ? 1 : 0;
+}
+
+async function collect(flags: Flags): Promise<RunRecord[]> {
+  const where = flag(flags, "where");
+  const loaded = await loadPuzzles(flag(flags, "puzzles") ?? "corpus");
+  const puzzles = where === undefined ? loaded : loaded.filter(tagFilter(where));
+  if (puzzles.length === 0) throw new Error("no puzzles match --where");
   const available = await loadSolvers(adaptersOf(flags));
   const wanted = (flag(flags, "solvers") ?? [...available.keys()].join(","))
     .split(",")
@@ -111,10 +145,15 @@ async function runAll(args: string[]): Promise<number> {
     maxStates: numberFlag(flags, "max-states"),
     timeLimitMs: numberFlag(flags, "time-limit") ?? DEFAULT_TIME_LIMIT_MS,
   };
-  const records = await benchmark(puzzles, solvers, options);
-  console.log(table(records));
-  console.log(`\n${notes(records)}`);
-  return failed(records) ? 1 : 0;
+  return benchmark(puzzles, solvers, options);
+}
+
+function metricOf(flags: Flags): Metric {
+  const raw = flag(flags, "metric") ?? "solve";
+  if (!(METRICS as readonly string[]).includes(raw)) {
+    throw new Error(`--metric must be one of ${METRICS.join(", ")}`);
+  }
+  return raw as Metric;
 }
 
 async function validateOne(args: string[]): Promise<number> {
@@ -140,50 +179,6 @@ const FAILING: ReadonlySet<RunRecord["verdict"]> = new Set(["illegal", "error", 
 
 function failed(records: RunRecord[]): boolean {
   return records.some((record) => FAILING.has(record.verdict));
-}
-
-function adaptersOf(flags: Map<string, string>): string {
-  return flags.get("adapters") ?? "adapters";
-}
-
-function required(flags: Map<string, string>, name: string): string {
-  const value = flags.get(name);
-  if (value === undefined) throw new Error(`--${name} is required`);
-  return value;
-}
-
-function flag(flags: Map<string, string>, name: string): string | undefined {
-  return flags.get(name);
-}
-
-function numberFlag(flags: Map<string, string>, name: string): number | undefined {
-  const raw = flags.get(name);
-  if (raw === undefined) return undefined;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0) throw new Error(`--${name} must be a positive number`);
-  return value;
-}
-
-function parseFlags(argv: string[]): Map<string, string> & { positional: string[] } {
-  const flags = new Map<string, string>() as Map<string, string> & { positional: string[] };
-  flags.positional = [];
-  for (let index = 0; index < argv.length; index++) {
-    const argument = argv[index];
-    if (!argument.startsWith("--")) {
-      flags.positional.push(argument);
-      continue;
-    }
-    const [name, inline] = argument.slice(2).split("=");
-    if (inline !== undefined) {
-      flags.set(name, inline);
-      continue;
-    }
-    const value = argv[index + 1];
-    if (value === undefined || value.startsWith("--")) throw new Error(`--${name} needs a value`);
-    flags.set(name, value);
-    index++;
-  }
-  return flags;
 }
 
 main(process.argv.slice(2))
