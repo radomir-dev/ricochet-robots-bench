@@ -1,0 +1,12 @@
+{
+  "name": "fixture-module",
+  "version": "0.0.1",
+  "module": "./index.ts",
+  "capabilities": {
+    "robots": { "max": 1 },
+    "colors": ["red"],
+    "mirrors": "none",
+    "maxSize": "3x3",
+    "anyTarget": false
+  }
+}

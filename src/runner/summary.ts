@@ -66,7 +66,7 @@ export function leaderboard(records: RunRecord[], metric: Metric): string {
 
   const rows = solvers.map((solver) => {
     const own = records.filter((record) => record.solver === solver);
-    const attempted = own.filter((record) => record.verdict !== "unsupported");
+    const attempted = own.filter((record) => record.verdict !== "unsupported" && record.verdict !== "declined");
     const legal = attempted.filter(isLegal);
     const optimal = attempted.filter(isOptimal);
     const total = attempted.length;
@@ -173,7 +173,11 @@ export function grouped(records: RunRecord[], metric: Metric, keys: TagKey[]): s
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([label, list]) => {
       const size = new Set(list.map((record) => record.puzzle)).size;
-      const entered = new Set(list.filter((record) => record.verdict !== "unsupported").map((record) => record.solver));
+      const entered = new Set(
+        list
+          .filter((record) => record.verdict !== "unsupported" && record.verdict !== "declined")
+          .map((record) => record.solver),
+      );
       const rows = list.filter((record) => entered.has(record.solver));
       const caveat = size < ENOUGH_PUZZLES ? `, provisional under ${ENOUGH_PUZZLES}` : "";
 

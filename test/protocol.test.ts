@@ -19,6 +19,26 @@ describe("adapter protocol", () => {
     expect(result.complete).toBe(true);
   });
 
+  it("loads an in-process adapter from a module", async () => {
+    const solvers = await loadSolvers(adapters);
+    const module = solvers.get("fixture-module");
+    expect(module?.solver.capabilities).toEqual({
+      robots: { max: 1 },
+      colors: ["red"],
+      mirrors: "none",
+      maxSize: "3x3",
+      anyTarget: false,
+    });
+
+    const result = await module!.solver.solve(puzzle);
+    expect(result.depth).toBe(0);
+    expect(result.complete).toBe(true);
+  });
+
+  it("rejects a manifest that is both a command and a module", async () => {
+    await expect(loadSolvers("test/fixtures/bad-adapters")).rejects.toThrow(/exactly one of command/);
+  });
+
   it("reports malformed output together with the adapter's stderr", async () => {
     const solvers = await loadSolvers(adapters);
     await expect(solvers.get("fixture-garbage")!.solver.solve(puzzle)).rejects.toThrow(

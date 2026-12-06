@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { board } from "./helpers";
 import type { RunRecord } from "../src/runner/run";
-import { compare, excess, geomean, marker } from "../src/runner/rank";
+import { compare, excess, geomean, marker, metricValue } from "../src/runner/rank";
 import { grouped, leaderboard, pivot } from "../src/runner/summary";
+import { notes } from "../src/runner/report";
 import { puzzleTags, tagFilter } from "../src/model/tags";
 import { supports } from "../src/solvers/capabilities";
 
@@ -54,6 +55,11 @@ describe("ranking", () => {
     expect(marker(record({ depth: 7, verdict: "suboptimal" }))).toBe("+2");
     expect(marker(record({ verge: "x", verdict: "unverified" } as Partial<RunRecord>))).toBe("⏱");
     expect(marker(record({ verdict: "unsupported" }))).toBe("–");
+    expect(marker(record({ verdict: "declined" }))).toBe("–");
+  });
+
+  it("has no time for a solver that declined", () => {
+    expect(metricValue(record({ verdict: "declined" }), "solve")).toBeUndefined();
   });
 
   it("averages ratios geometrically so one slow puzzle cannot hide the rest", () => {
@@ -98,6 +104,25 @@ describe("buckets", () => {
     expect(grouped(rows, "solve", ["robots"])).toContain("provisional");
   });
 
+  it("leaves out a solver that declined rather than answered", () => {
+    const rows = [
+      record({ puzzle: "a", solver: "answered", tags: { robots: 4, mirrors: false, size: "16x16" } }),
+      record({
+        puzzle: "a",
+        solver: "skipped",
+        verdict: "declined",
+        detail: "no room to park a spare robot",
+        depth: -1,
+        moves: 0,
+        tags: { robots: 4, mirrors: false, size: "16x16" },
+      }),
+    ];
+    const text = grouped(rows, "solve", ["robots"]);
+    expect(text).toContain("answered");
+    expect(text).not.toContain("skipped");
+    expect(notes(rows)).toContain("a / skipped: declined — no room to park a spare robot");
+  });
+
   it("sorts the leaderboard by legality, then excess, then time", () => {
     const rows = [
       record({ puzzle: "a", solver: "fast-wrong", depth: 8 }),
@@ -122,7 +147,7 @@ describe("tags and capabilities", () => {
   });
 
   it("skips puzzles outside a solver's declared scope", () => {
-    expect(supports({ robots: [4], mirrors: false }, fourRobots)).toBe(true);
+    expect(supports({ robots: [4], mirrors: "none" }, fourRobots)).toBe(true);
     expect(supports({ robots: [5] }, fourRobots)).toBe(false);
     expect(supports(undefined, fourRobots)).toBe(true);
   });

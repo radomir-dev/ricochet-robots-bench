@@ -1,0 +1,5 @@
+{
+  "name": "conflicting",
+  "command": ["node", "index.mjs"],
+  "module": "./index.ts"
+}

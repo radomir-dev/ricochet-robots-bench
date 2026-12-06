@@ -2,10 +2,10 @@ import type { Puzzle } from "../model/puzzle";
 import { replay } from "../model/referee";
 import type { SolveResult } from "../model/solution";
 import { puzzleTags, type PuzzleTags } from "../model/tags";
-import { describeCapabilities, supports } from "../solvers/capabilities";
+import { incompatibility } from "../solvers/capabilities";
 import type { SolveOptions, Solver } from "../solvers/types";
 
-export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "unsupported" | "error";
+export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "unsupported" | "declined" | "error";
 
 export interface RunRecord {
   puzzle: string;
@@ -38,7 +38,7 @@ export async function benchmark(puzzles: Puzzle[], solvers: Solver[], options: R
 }
 
 export function judge(puzzle: Puzzle, result: SolveResult): { verdict: Verdict; detail: string } {
-  if (result.unsupported) return { verdict: "unsupported", detail: result.unsupported };
+  if (result.unsupported) return { verdict: "declined", detail: result.unsupported };
   if (result.depth < 0) {
     return { verdict: "unverified", detail: result.complete ? "reports no solution" : "cut short before a solution" };
   }
@@ -68,14 +68,15 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
     expected: puzzle.expected,
     tags: puzzleTags(puzzle),
   };
-  if (!supports(solver.capabilities, puzzle)) {
+  const outside = incompatibility(solver.capabilities, puzzle);
+  if (outside) {
     return {
       ...base,
       wallMs: Number.POSITIVE_INFINITY,
       depth: -1,
       moves: 0,
       verdict: "unsupported",
-      detail: `outside its declared scope: ${describeCapabilities(solver.capabilities)}`,
+      detail: `outside its declared scope: ${outside}`,
       complete: false,
     };
   }
@@ -109,8 +110,8 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
       ...measured,
       depth: -1,
       moves: 0,
-      verdict: "error",
-      detail: `declares support but declined: ${result.unsupported}`,
+      verdict: "declined",
+      detail: result.unsupported,
       complete: false,
     };
   }
