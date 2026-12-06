@@ -339,6 +339,13 @@ It reports `complete: false` on purpose: the paper proves optimality only inside
 space, so the depth is a found solution, not a bound. It also only argues about boards where a
 slide keeps its heading, so it declares no mirrors.
 
+**`src/solvers/srd/`** runs `srd` and `srd-fast`, a second independent build of the same paper,
+vendored from the rrb-new-solvers bundle. Where `subgoals.ts` plans against the component graph,
+this one branches over help trees with a relaxed-distance bound and replays every candidate
+before returning it; `srd` adds a refining pass, `srd-fast` is the fast pass alone. Two builds
+of one idea are here on purpose: they answer the same boards at very different speeds and
+depths, which is exactly what a benchmark should show.
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
