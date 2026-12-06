@@ -4,7 +4,7 @@ import type { RunRecord } from "../src/runner/run";
 import { compare, excess, geomean, marker, metricValue } from "../src/runner/rank";
 import { grouped, leaderboard, pivot } from "../src/runner/summary";
 import { scenarios } from "../src/runner/scenarios";
-import { notes } from "../src/runner/report";
+import { notes, table } from "../src/runner/report";
 import { puzzleTags, tagFilter } from "../src/model/tags";
 import { supports } from "../src/solvers/capabilities";
 
@@ -89,6 +89,19 @@ describe("pivot", () => {
     expect(row.match(/★/g)).toHaveLength(2);
     expect(row).toContain("5.0");
     expect(row).not.toMatch(/5\.0 ★/);
+  });
+
+  it("says how many robots each board has", () => {
+    const rows = [record({ puzzle: "p", tags: { robots: 4, mirrors: false, size: "16x16" }, solveMs: 1 })];
+    expect(pivot(rows, "solve").split("\n")[2]).toMatch(/^p\s+4\s+5\s/);
+  });
+});
+
+describe("table", () => {
+  it("carries the robot count beside each answer", () => {
+    const lines = table([record({ puzzle: "p", tags: { robots: 4, mirrors: false, size: "16x16" } })]).split("\n");
+    expect(lines[0]).toMatch(/^puzzle\s+robots\s+solver/);
+    expect(lines[2]).toMatch(/^p\s+4\s+s\s/);
   });
 });
 

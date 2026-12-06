@@ -31,6 +31,7 @@ export function pivot(records: RunRecord[], metric: Metric): string {
       const bests = tierBests(list, metric);
       return {
         id,
+        robots: list[0].tags.robots,
         depth: depthOf(list),
         cells: solvers.map((solver) => {
           const record = list.find((entry) => entry.solver === solver);
@@ -39,23 +40,37 @@ export function pivot(records: RunRecord[], metric: Metric): string {
       };
     });
 
-  const depthHeader = "opt";
   const puzzleHeader = "puzzle";
-  const depthWidth = Math.max(depthHeader.length, ...rows.map((row) => String(row.depth).length));
+  const robotsHeader = "robots";
+  const depthHeader = "opt";
   const puzzleWidth = Math.max(puzzleHeader.length, ...rows.map((row) => row.id.length));
+  const robotsWidth = Math.max(robotsHeader.length, ...rows.map((row) => String(row.robots).length));
+  const depthWidth = Math.max(depthHeader.length, ...rows.map((row) => String(row.depth).length));
   const widths = solvers.map((solver, column) =>
     Math.max(solver.length, ...rows.map((row) => row.cells[column].length)),
   );
 
-  const line = (left: string, depth: string, cells: string[]) =>
-    [left.padEnd(puzzleWidth), depth.padStart(depthWidth), ...cells.map((value, index) => value.padEnd(widths[index]))]
+  const line = (left: string, robots: string, depth: string, cells: string[]) =>
+    [
+      left.padEnd(puzzleWidth),
+      robots.padStart(robotsWidth),
+      depth.padStart(depthWidth),
+      ...cells.map((value, index) => value.padEnd(widths[index])),
+    ]
       .join("  ")
       .trimEnd();
 
   return [
-    line(puzzleHeader, depthHeader, solvers),
-    line("-".repeat(puzzleHeader.length), "-".repeat(depthHeader.length), solvers.map((solver) => "-".repeat(solver.length))),
-    ...rows.map((row) => line(row.id, row.depth === Number.POSITIVE_INFINITY ? "-" : String(row.depth), row.cells)),
+    line(puzzleHeader, robotsHeader, depthHeader, solvers),
+    line(
+      "-".repeat(puzzleHeader.length),
+      "-".repeat(robotsHeader.length),
+      "-".repeat(depthHeader.length),
+      solvers.map((solver) => "-".repeat(solver.length)),
+    ),
+    ...rows.map((row) =>
+      line(row.id, String(row.robots), row.depth === Number.POSITIVE_INFINITY ? "-" : String(row.depth), row.cells),
+    ),
   ].join("\n");
 }
 
