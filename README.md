@@ -109,6 +109,15 @@ target, three of four quadrants identical. They differ in the bottom-left quadra
 mirrors, and both take 6 moves, which makes them a free check that a solver notices mirrors
 at all.
 
+`corpus/quad/` holds four of those positions with the black robot removed, for solvers that
+only handle four robots. Their depths are 5, 5, 6 and 8, all proved by the baseline and all
+reproduced by every solver that can see them.
+
+Removing a robot is not a relaxation: a robot is an obstacle but also a tool, and taking one
+away can make a puzzle harder. `open-east` takes 5 moves with the blue robot and 6 without it.
+So a solver that sees fewer robots is answering a different question, not a looser one, and
+has to say so rather than report a depth.
+
 ## Puzzle format
 
 ```json
@@ -186,13 +195,14 @@ Response on stdout, one line:
 | `complete` | `false` when a state or time limit cut the search short, or when the answer is only an upper bound. |
 | `states` | Distinct states visited, optional. |
 | `timeMs` | Internal search time, optional; the harness times the process itself. |
+| `unsupported` | Set instead of an answer when the solver cannot represent the puzzle at all, with the reason. |
 
 Diagnostics belong on stderr, where they are shown if the result cannot be used. An adapter
 that does not answer within 60 seconds is killed and reported as an error.
 
-### The shipped adapter
+### The shipped adapters
 
-`adapters/kevincox-wasm/` runs Kevin Cox's solver as WebAssembly. The build in `vendor/` is
+**`adapters/kevincox-wasm/`** runs Kevin Cox's solver as WebAssembly. The build in `vendor/` is
 Apache-2.0, taken from `ricochet-robots-vision` so no Rust toolchain is needed here. It is the
 worked example of the protocol, and it had to solve three problems worth knowing about.
 
@@ -206,13 +216,24 @@ worked example of the protocol, and it had to solve three problems worth knowing
 3. A mirror that bounces every robot has no representation, since every mirror belongs to a
    colour. It borrows the colour of a parked robot, which no moving robot can be confused for.
 
+**`adapters/fogleman-c/`** runs fogleman's solver, which despite the issue that asked for it is
+C, not Go. `build.sh` pins the upstream commit and compiles it on first use, so the first run
+needs `cc` and network; nothing is vendored because the repository carries no license. JSON
+stops at the adapter: the C program reads a wall grid, four robot cells and a target cell.
+
+It answers only four-robot, mirror-free puzzles, and says so otherwise. The interesting part
+is why reducing five robots to four is not allowed: a robot is an obstacle but also a tool, so
+removing one can add a move, and the reduction is neither a relaxation nor a restriction. Its
+results on `corpus/quad/` match the baseline exactly.
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
 
 1. The referee in `src/model/referee.ts` replays every move against the puzzle: each one must
    be a maximal legal slide, and the last must leave the target robot on the target cell. This
-   proves a solution legal, not optimal.
+   proves a solution legal, not optimal. A solver that cannot represent the puzzle says
+   `unsupported` and is left out of the notes rather than counted as a failure.
 2. `expected` in the puzzle file gives an independently established depth. A solver that
    returns a longer one is `suboptimal`.
 3. Two independent solvers agreeing on a depth, where at least one of them proves it by

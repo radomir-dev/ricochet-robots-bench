@@ -82,13 +82,14 @@ async function solveOne(args: string[]): Promise<number> {
   console.log(`${puzzle.id} / ${info.solver.name}`);
   console.log(`  depth     ${result.depth < 0 ? "none" : result.depth}`);
   console.log(`  complete  ${result.complete}`);
+
   if (result.states !== undefined) console.log(`  states    ${result.states}`);
   console.log(`  wall      ${wallMs.toFixed(1)} ms`);
   console.log(`  verdict   ${verdict}${verdict === "legal" ? "" : ` — ${detail}`}`);
   for (const [index, move] of (result.moves ?? []).entries()) {
     console.log(`  ${String(index + 1).padStart(3)}       ${move.robot} ${move.dir}`);
   }
-  return verdict === "illegal" || verdict === "error" || verdict === "suboptimal" ? 1 : 0;
+  return FAILING.has(verdict) ? 1 : 0;
 }
 
 async function runAll(args: string[]): Promise<number> {
@@ -135,8 +136,10 @@ async function validateOne(args: string[]): Promise<number> {
   return verdict.legal ? 0 : 1;
 }
 
+const FAILING: ReadonlySet<RunRecord["verdict"]> = new Set(["illegal", "error", "suboptimal"]);
+
 function failed(records: RunRecord[]): boolean {
-  return records.some((record) => record.verdict !== "legal" && record.verdict !== "unverified");
+  return records.some((record) => FAILING.has(record.verdict));
 }
 
 function adaptersOf(flags: Map<string, string>): string {

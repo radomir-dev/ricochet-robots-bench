@@ -3,7 +3,7 @@ import { replay } from "../model/referee";
 import type { SolveResult } from "../model/solution";
 import type { SolveOptions, Solver } from "../solvers/types";
 
-export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "error";
+export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "unsupported" | "error";
 
 export interface RunRecord {
   puzzle: string;
@@ -35,6 +35,7 @@ export async function benchmark(puzzles: Puzzle[], solvers: Solver[], options: R
 }
 
 export function judge(puzzle: Puzzle, result: SolveResult): { verdict: Verdict; detail: string } {
+  if (result.unsupported) return { verdict: "unsupported", detail: result.unsupported };
   if (result.depth < 0) {
     return { verdict: "unverified", detail: result.complete ? "reports no solution" : "cut short before a solution" };
   }
