@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { JohnnoelSolver } from "./johnnoel/solver";
 import { NaiveBfsSolver } from "./naive";
+import { AspSolver } from "./asp/solver";
+import { PddlSolver } from "./pddl/solver";
 import { srdSolvers } from "./srd";
 import { SubgoalSolver } from "./subgoals";
 import type { Capabilities } from "./capabilities";
@@ -51,6 +53,11 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
   }
 
   for (const solver of srdSolvers()) solvers.set(solver.name, { solver, origin: "builtin" });
+
+  const asp = new AspSolver();
+  solvers.set(asp.name, { solver: asp, origin: "builtin" });
+  const pddl = new PddlSolver();
+  solvers.set(pddl.name, { solver: pddl, origin: "builtin" });
   return solvers;
 }
 

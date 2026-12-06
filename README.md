@@ -374,6 +374,27 @@ It reports `complete: false` on purpose: the paper proves optimality only inside
 space, so the depth is a found solution, not a bound. It also only argues about boards where a
 slide keeps its heading, so it declares no mirrors.
 
+**`src/solvers/asp/`** and **`src/solvers/pddl/`** ask someone else's solver to do the work:
+clingo for an Answer Set Programming encoding of the board, and Fast Downward for a PDDL
+problem where a slide is free `step` actions and one paid `start-move`. Both are optimal by
+construction — the horizon is raised until a plan exists, and the planner's default search is
+A\* with CEGAR — and both cost seconds where everything else here costs milliseconds.
+
+They are the only solvers that need tools outside this repository:
+
+```sh
+python3 -m venv ~/.local/share/rrb-tools
+~/.local/share/rrb-tools/bin/pip install clingo up-fast-downward
+
+export RRB_CLINGO="$HOME/.local/share/rrb-tools/bin/python -m clingo"
+export RRB_PDDL_PLANNER="$HOME/.local/share/rrb-tools/bin/python \
+  $HOME/.local/share/rrb-tools/lib/python3.12/site-packages/up_fast_downward/downward/fast-downward.py"
+```
+
+Without the variable each falls back to `clingo` and `fast-downward.py` on `PATH`, and with
+neither present they report `unsupported` with the missing command in the reason, so a harvest
+without the tools still finishes.
+
 **`src/solvers/srd/`** runs `srd` and `srd-fast`, a second independent build of the same paper,
 vendored from the rrb-new-solvers bundle. Where `subgoals.ts` plans against the component graph,
 this one branches over help trees with a relaxed-distance bound and replays every candidate

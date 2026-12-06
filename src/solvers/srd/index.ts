@@ -1,8 +1,9 @@
-import { ROBOT_COLORS, type Puzzle, type RobotColor } from "../../model/puzzle";
+import type { Puzzle } from "../../model/puzzle";
 import type { Capabilities } from "../capabilities";
 import type { SolveOptions, SolveResult, Solver } from "../types";
 import { solveSrd } from "./search";
-import { WALL, type Dir, type Puzzle as SrdPuzzle } from "./model";
+import { toGrid } from "../convert";
+import type { Dir } from "../grid";
 
 /**
  * The subgoal search from the rrb-new-solvers bundle, one robot arrangement away from our model.
@@ -27,9 +28,9 @@ export class SrdSolver implements Solver {
       return Promise.resolve({ depth: -1, moves: null, complete: false, unsupported: "this solver predates mirrors and cannot express them" });
     }
 
-    const colours = ROBOT_COLORS.filter((colour) => puzzle.robots[colour] !== undefined);
+    const { puzzle: grid, colours } = toGrid(puzzle);
     const started = performance.now();
-    const result = solveSrd(converted(puzzle, colours), { timeoutMs: options.timeLimitMs, mode: this.mode });
+    const result = solveSrd(grid, { timeoutMs: options.timeLimitMs, mode: this.mode });
     const timeMs = performance.now() - started;
 
     if (!result.moves) return Promise.resolve({ depth: -1, moves: null, complete: false, states: result.nodes, timeMs });
@@ -48,28 +49,5 @@ export function srdSolvers(): Solver[] {
   return [new SrdSolver("full"), new SrdSolver("fast")];
 }
 
-function converted(puzzle: Puzzle, colours: RobotColor[]): SrdPuzzle {
-  const walls = new Array<number>(puzzle.width * puzzle.height).fill(0);
-  for (let y = 0; y < puzzle.height; y++) {
-    for (let x = 0; x < puzzle.width; x++) {
-      const at = y * puzzle.width + x;
-      if ((puzzle.hWalls[y] >> x) & 1) walls[at] |= WALL.N;
-      if ((puzzle.hWalls[y + 1] >> x) & 1) walls[at] |= WALL.S;
-      if ((puzzle.vWalls[x] >> y) & 1) walls[at] |= WALL.W;
-      if ((puzzle.vWalls[x + 1] >> y) & 1) walls[at] |= WALL.E;
-    }
-  }
-
-  return {
-    width: puzzle.width,
-    height: puzzle.height,
-    walls,
-    robots: colours.map((colour) => puzzle.robots[colour] as { x: number; y: number }),
-    target: {
-      ...puzzle.target.cell,
-      robot: puzzle.target.robot === null ? null : colours.indexOf(puzzle.target.robot),
-    },
-  };
-}
 
 export type { Dir };

@@ -1,5 +1,5 @@
-import { DIRS, Geometry, Move, Puzzle, applyMove, isSolved, robotCells } from "./model";
-import { RELAXED_INF, relaxedDistanceTo } from "./model";
+import { DIRS, Geometry, Move, Puzzle, applyMove, isSolved, robotCells } from "../grid";
+import { RELAXED_INF, relaxedDistanceTo } from "../grid";
 
 /**
  * Fast, non-optimal solver after Hůla, Adamczyk & Janota, "Fast Heuristic for
