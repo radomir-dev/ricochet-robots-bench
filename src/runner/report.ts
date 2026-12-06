@@ -1,6 +1,6 @@
 import type { RunRecord } from "./run";
 
-const HEADERS = ["puzzle", "solver", "depth", "expected", "moves", "verdict", "states", "ms"];
+const HEADERS = ["puzzle", "solver", "depth", "expected", "moves", "verdict", "states", "wall ms", "solve ms"];
 
 export function table(records: RunRecord[]): string {
   const rows = records.map(toRow);
@@ -30,5 +30,6 @@ function toRow(record: RunRecord): string[] {
     record.verdict,
     record.states === undefined ? "-" : String(record.states),
     Number.isFinite(record.wallMs) ? record.wallMs.toFixed(1) : "-",
+    record.solveMs === undefined ? "-" : record.solveMs.toFixed(1),
   ];
 }

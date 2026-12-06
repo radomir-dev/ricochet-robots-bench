@@ -18,6 +18,8 @@ export interface RunRecord {
   states?: number;
   /** Median wall time of the repeated runs, in milliseconds. */
   wallMs: number;
+  /** Median time the solver reported for itself, when it reports one. */
+  solveMs?: number;
 }
 
 export interface RunOptions extends SolveOptions {
@@ -59,6 +61,7 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
   const repeat = Math.max(1, options.repeat ?? 3);
   const solveOptions: SolveOptions = { maxStates: options.maxStates, timeLimitMs: options.timeLimitMs };
   const timings: number[] = [];
+  const reported: number[] = [];
   let result: SolveResult | null = null;
   let failure = "";
 
@@ -67,13 +70,19 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
     try {
       result = await solver.solve(puzzle, solveOptions);
       timings.push(performance.now() - started);
+      if (result.timeMs !== undefined) reported.push(result.timeMs);
     } catch (error) {
       failure = (error as Error).message;
       break;
     }
   }
 
-  const base = { puzzle: puzzle.id, solver: solver.name, wallMs: timing(timings) };
+  const base = {
+    puzzle: puzzle.id,
+    solver: solver.name,
+    wallMs: timing(timings) ?? Number.POSITIVE_INFINITY,
+    solveMs: timing(reported),
+  };
   if (!result) {
     return { ...base, depth: -1, moves: 0, verdict: "error", detail: failure, complete: false };
   }
@@ -91,8 +100,8 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
   };
 }
 
-function timing(samples: number[]): number {
-  if (samples.length === 0) return Number.POSITIVE_INFINITY;
+function timing(samples: number[]): number | undefined {
+  if (samples.length === 0) return undefined;
   const sorted = [...samples].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];

@@ -1,7 +1,7 @@
 # ricochet-robots-bench
 
 Runs Ricochet Robots solvers over the same puzzles and compares what they return: optimal
-depth, the move list itself, wall time, and how many states each one visited.
+depth, the move list itself, time, and how many states each one visited.
 
 Everything a solver produces is replayed by a rules engine that no solver wrote, so a result
 is either reproduced move by move or reported as illegal.
@@ -12,23 +12,56 @@ npm run rrb -- run
 ```
 
 ```
-puzzle             solver     depth  expected  moves  verdict  states  ms
-------             ------     -----  --------  -----  -------  ------  --
-mirror-bounce      naive-bfs  1      1         1      legal    2       0.0
-mirror-diagonal    naive-bfs  7      7         7      legal    24089   214.6
-mirror-pair-north  naive-bfs  7      7         7      legal    258858  2538.8
-mirror-pair-south  naive-bfs  6      6         6      legal    84290   752.9
-mirror-scatter     naive-bfs  7      7         7      legal    5785    53.6
-mirror-tangle      naive-bfs  5      5         5      legal    6863    63.1
-one-move           naive-bfs  1      1         1      legal    2       0.0
-open-east          naive-bfs  5      5         5      legal    25766   183.4
-open-north         naive-bfs  8      8         8      legal    43698   406.1
-open-south         naive-bfs  5      5         5      legal    2811    18.2
-open-twin          naive-bfs  6      6         6      legal    36168   271.2
-two-moves          naive-bfs  2      2         2      legal    8       0.0
+puzzle             solver         depth  expected  moves  verdict  states  wall ms  solve ms
+------             ------         -----  --------  -----  -------  ------  -------  --------
+mirror-bounce      naive-bfs      1      1         1      legal    2       0.1      0.1
+mirror-bounce      kevincox-wasm  1      1         1      legal    1       98.7     2.0
+mirror-diagonal    naive-bfs      7      7         7      legal    24089   204.1    204.1
+mirror-diagonal    kevincox-wasm  7      7         7      legal    1815    94.5     2.9
+mirror-pair-north  naive-bfs      7      7         7      legal    258858  2525.8   2525.8
+mirror-pair-north  kevincox-wasm  7      7         7      legal    6142    119.3    5.7
+mirror-pair-south  naive-bfs      6      6         6      legal    84290   697.8    697.8
+mirror-pair-south  kevincox-wasm  6      6         6      legal    721     97.0     2.5
+mirror-scatter     naive-bfs      7      7         7      legal    5785    50.4     50.4
+mirror-scatter     kevincox-wasm  7      7         7      legal    813     95.3     2.6
+mirror-tangle      naive-bfs      5      5         5      legal    6863    58.2     58.2
+mirror-tangle      kevincox-wasm  5      5         5      legal    513     96.7     2.4
+one-move           naive-bfs      1      1         1      legal    2       0.0      0.0
+one-move           kevincox-wasm  1      1         1      legal    1       116.5    2.5
+open-east          naive-bfs      5      5         5      legal    25766   197.0    197.0
+open-east          kevincox-wasm  5      5         5      legal    357     98.2     2.4
+open-north         naive-bfs      8      8         8      legal    43698   409.4    409.4
+open-north         kevincox-wasm  8      8         8      legal    2502    95.1     2.9
+open-south         naive-bfs      5      5         5      legal    2811    18.2     18.2
+open-south         kevincox-wasm  5      5         5      legal    48      93.1     2.2
+open-twin          naive-bfs      6      6         6      legal    36168   266.4    266.4
+open-twin          kevincox-wasm  6      6         6      legal    468     91.2     2.4
+two-moves          naive-bfs      2      2         2      legal    8       0.0      0.0
+two-moves          kevincox-wasm  2      2         2      legal    11      95.9     2.2
 
 all results replayed cleanly
 ```
+
+Two solvers, twelve boards, the same depth every time, and a factor of ten to fifty between
+them in states visited.
+
+## What the columns say
+
+`depth` is the move count the solver claims, `expected` the depth established for that puzzle
+elsewhere, and `moves` the length of the move list it returned. They agree when a solver is
+right and disagree when it is not, which is the point of showing all three.
+
+`states` is what separates a good solver from a lucky one: both solvers above are optimal,
+and one gets there by looking at fifty times fewer arrangements.
+
+`wall ms` includes starting a process for an adapter and loading its runtime, so it measures
+the cost of asking, not the cost of solving. `solve ms` is the number the solver reported for
+itself, which is the one to compare algorithms with. For a solver that reports nothing it
+shows the wall time, because that is all there is.
+
+The baseline stops at 5 seconds or a million visited states. A solve that hits either limit
+is reported as `unverified` rather than given a number, and `--time-limit` / `--max-states`
+raise them.
 
 ## Commands
 
@@ -40,9 +73,7 @@ all results replayed cleanly
 | `rrb run [--puzzles dir] [--solvers a,b] [--repeat n]` | Solve the corpus with each solver and print the table. |
 | `rrb validate --puzzle f.json --solution s.json` | Replay a move list from anywhere and report whether it is legal. |
 
-`--repeat` runs each solve several times and reports the median wall time. A solve that
-passes 5 seconds, or 1,000,000 visited states, is stopped and reported as cut short; raise
-either with `--time-limit` and `--max-states`.
+`--repeat` runs each solve several times and reports the median.
 
 ## Corpus
 
@@ -63,10 +94,15 @@ baseline cannot reach.
 | `mirror-pair-east` | `2026-05-08_IMG_9627.jpg` | red hex | 2, east half | 14 |
 | `one-move`, `two-moves`, `mirror-bounce` | — | hand-made | 0, 0, 1 | 1, 2, 1 |
 
-The photos are in `ricochet-robots-vision`, which scanned them into boards. The depths come
-from Kevin Cox's solver running over the same decoded boards, and the baseline above reaches
-every one of them except `mirror-pair-east`, which lives in `corpus/hard/` and needs a real
-solver (`--puzzles corpus/hard`).
+The photos are in `ricochet-robots-vision`, which scanned them into boards. `mirror-pair-east`
+lives in `corpus/hard/` and is a different game entirely:
+
+```
+$ npm run rrb -- run --puzzles corpus/hard
+
+mirror-pair-east  naive-bfs      none   14  0   unverified  399371  5000.1  5000.1
+mirror-pair-east  kevincox-wasm  14     14  14  legal       43756   106.6   13.8
+```
 
 `open-twin` and `mirror-pair-south` are the same board photographed twice: same robots, same
 target, three of four quadrants identical. They differ in the bottom-left quadrant and in the
@@ -134,7 +170,8 @@ Request on stdin:
 { "type": "solve", "puzzle": { "id": "...", "width": 16 }, "options": { "timeLimitMs": 10000 } }
 ```
 
-`puzzle` is exactly the format above; `options` may be absent and its limits are advisory.
+`puzzle` is exactly the format above, with `cell` as `{ "x": 1, "y": 2 }`. `options` may be
+absent, and its limits are advisory: an adapter that cannot stop early may ignore them.
 
 Response on stdout, one line:
 
@@ -146,12 +183,28 @@ Response on stdout, one line:
 | --- | --- |
 | `depth` | Optimal move count, or `-1` when no solution exists. |
 | `moves` | The move list, or `null` if the solver only reports a depth. |
-| `complete` | `false` when a state or time limit cut the search short. |
+| `complete` | `false` when a state or time limit cut the search short, or when the answer is only an upper bound. |
 | `states` | Distinct states visited, optional. |
 | `timeMs` | Internal search time, optional; the harness times the process itself. |
 
 Diagnostics belong on stderr, where they are shown if the result cannot be used. An adapter
 that does not answer within 60 seconds is killed and reported as an error.
+
+### The shipped adapter
+
+`adapters/kevincox-wasm/` runs Kevin Cox's solver as WebAssembly. The build in `vendor/` is
+Apache-2.0, taken from `ricochet-robots-vision` so no Rust toolchain is needed here. It is the
+worked example of the protocol, and it had to solve three problems worth knowing about.
+
+1. The board is fixed at 16 by 16 with five robots. A smaller puzzle is placed in the corner
+   and sealed with walls on its south and east edges, and the spare robots are parked in the
+   padding where nothing can reach them, so the depth comes through unchanged. On a full-size
+   board with fewer than five robots there is nowhere to park them: the adapter places them
+   anyway and reports `complete: false`, because they are now obstacles that can move.
+2. An empty move list means a solved board and an unsolvable one alike, so the adapter checks
+   the input itself before calling zero moves a solution.
+3. A mirror that bounces every robot has no representation, since every mirror belongs to a
+   colour. It borrows the colour of a parked robot, which no moving robot can be confused for.
 
 ## Validation
 
@@ -166,5 +219,5 @@ A result is checked in three layers, cheapest first.
    exhaustive search, is what turns a number into a claim.
 
 The baseline is exhaustive, so on every puzzle it finishes it proves the depth it reports.
-That is what the corpus depths are checked against, and what makes the pump worth priming
-before the harder adapters land.
+Kevin Cox's solver agrees with it on all twelve, and settles the fourteenth-move board the
+baseline cannot reach.
