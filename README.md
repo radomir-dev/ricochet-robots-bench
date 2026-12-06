@@ -122,22 +122,22 @@ not use; the result is shown as `–` and reported as `declined`, not as an erro
 
 ## Corpus
 
-Ten boards photographed at the table, three small hand-made ones, four cut down to four
+Ten boards photographed at the table, three small hand-made ones, nine cut down to four
 robots, and one board that an exhaustive search cannot finish.
 
-| Puzzle | Photo | Target | Mirrors |
-| --- | --- | --- | --- |
-| `mirror-tangle` | `2023-01-15_IMG_20230115_012853.jpg` | red hex | 8, all over |
-| `mirror-diagonal` | `2023-03-10_IMG_2381.jpg` | red square | 4, along a diagonal |
-| `mirror-scatter` | `2026-03-28_IMG_20260328_125726256.jpg` | red circle | 8, all over |
-| `open-south` | `2026-06-22_IMG_9927.jpg` | red square | none |
-| `open-north` | `2026-09-03_IMG_0593.jpg` | red square | none |
-| `open-east` | `upload-20261205043403-dmga.jpg` | red hex | none |
-| `open-twin` | `upload-20261205045220-hog6.jpg` | red hex | none |
-| `mirror-pair-south` | `upload-20261205043422-bbhe.jpg` | red hex | 2, south half |
-| `mirror-pair-north` | `upload-20261205045153-w3hp.jpg` | red square | 2, north half |
-| `mirror-pair-east` | `2026-05-08_IMG_9627.jpg` | red hex | 2, east half |
-| `one-move`, `two-moves`, `mirror-bounce` | — | hand-made | 0, 0, 1 |
+| Puzzle | Photo | Target | Mirrors | 4 robots |
+| --- | --- | --- | --- | --- |
+| `mirror-tangle` | `2023-01-15_IMG_20230115_012853.jpg` | red hex | 8, all over | 7 |
+| `mirror-diagonal` | `2023-03-10_IMG_2381.jpg` | red square | 4, along a diagonal | 8 |
+| `mirror-scatter` | `2026-03-28_IMG_20260328_125726256.jpg` | red circle | 8, all over | 7 |
+| `open-south` | `2026-06-22_IMG_9927.jpg` | red square | none | 5 |
+| `open-north` | `2026-09-03_IMG_0593.jpg` | red square | none | 8 |
+| `open-east` | `upload-20261205043403-dmga.jpg` | red hex | none | 5 |
+| `open-twin` | `upload-20261205045220-hog6.jpg` | red hex | none | 6 |
+| `mirror-pair-south` | `upload-20261205043422-bbhe.jpg` | red hex | 2, south half | 6 |
+| `mirror-pair-north` | `upload-20261205045153-w3hp.jpg` | red square | 2, north half | 7 |
+| `mirror-pair-east` | `2026-05-08_IMG_9627.jpg` | red hex | 2, east half | — |
+| `one-move`, `two-moves`, `mirror-bounce` | — | hand-made | 0, 0, 1 | — |
 
 The photos are in `ricochet-robots-vision`, which scanned them into boards. Each puzzle file
 records the depth established for it (`expected`), which is what makes a longer answer
@@ -154,13 +154,15 @@ so the four-robot reductions compete in the same run as the five-robot boards th
 target, three of four quadrants identical. They differ in the bottom-left quadrant and in the
 mirrors, which makes the pair a free check that a solver notices mirrors at all.
 
-`corpus/quad/` holds four of those positions with the black robot removed, so four robots is
-the whole puzzle rather than a reduction of a five-robot one. Solvers that only handle four
-robots compete there.
+`corpus/quad/` holds every five-robot board in the default run with the black robot removed,
+so four robots is the whole puzzle rather than a reduction of a five-robot one. Solvers that
+only handle four robots compete there.
 
 Removing a robot is not a relaxation: a robot is an obstacle but also a tool, and taking one
-away can make a puzzle harder. So a solver that sees fewer robots is answering a different
-question, not a looser one, and has to say so rather than report a depth.
+away can make a puzzle harder. Both happen here: `mirror-tangle` needs five moves with the
+black robot and seven without, `mirror-diagonal` seven and eight, while `mirror-pair-south`
+needs six either way. A solver that sees fewer robots is answering a different question, not a
+looser one, and has to say so rather than report a depth.
 
 ## Puzzle format
 
@@ -260,8 +262,8 @@ worked example of the protocol, and it had to solve three problems worth knowing
 1. The board is fixed at 16 by 16 with five robots. A smaller puzzle is placed in the corner
    and sealed with walls on its south and east edges, and the spare robots are parked in the
    padding where nothing can reach them, so the depth comes through unchanged. On a full-size
-   board with fewer than five robots there is nowhere to park them: the adapter places them
-   anyway and reports `complete: false`, because they are now obstacles that can move.
+   board with fewer than five robots there is nowhere to park them, and inventing a cell would
+   change the answer, so it declines instead of guessing.
 2. An empty move list means a solved board and an unsolvable one alike, so the adapter checks
    the input itself before calling zero moves a solution.
 3. A mirror that bounces every robot has no representation, since every mirror belongs to a

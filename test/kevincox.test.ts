@@ -28,4 +28,12 @@ describe("kevincox-wasm adapter", () => {
     expect(result.complete).toBe(true);
     expect(replay(puzzle, result.moves ?? []).verdict.legal).toBe(true);
   }, 60_000);
+
+  it("declines a full-size board with no room to park the spare robots", async () => {
+    const puzzle = (await loadPuzzles("corpus/quad")).find((entry) => entry.id === "open-east-quad");
+    if (!puzzle) throw new Error("corpus/quad/open-east-quad.json is missing");
+
+    const result = await (await kevincox()).solve(puzzle);
+    expect(result.unsupported).toMatch(/park/);
+  }, 60_000);
 });

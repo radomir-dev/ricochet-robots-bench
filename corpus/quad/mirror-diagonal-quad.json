@@ -1,0 +1,103 @@
+{
+  "id": "mirror-diagonal-quad",
+  "width": 16,
+  "height": 16,
+  "hWalls": [
+    "0xffff",
+    "0x4000",
+    "0x40",
+    "0x820",
+    "0x8000",
+    "0x0",
+    "0x2",
+    "0x2591",
+    "0x1a0",
+    "0x1180",
+    "0xa002",
+    "0x210",
+    "0x1",
+    "0x4020",
+    "0x8",
+    "0x0",
+    "0xffff"
+  ],
+  "vWalls": [
+    "0xffff",
+    "0x20",
+    "0x200",
+    "0x4001",
+    "0x400",
+    "0x80",
+    "0x2104",
+    "0x8180",
+    "0x180",
+    "0x980",
+    "0x8001",
+    "0x84",
+    "0x0",
+    "0x200",
+    "0x42",
+    "0x1000",
+    "0xffff"
+  ],
+  "robots": {
+    "red": [
+      5,
+      13
+    ],
+    "green": [
+      15,
+      10
+    ],
+    "yellow": [
+      6,
+      2
+    ],
+    "blue": [
+      0,
+      15
+    ]
+  },
+  "target": {
+    "robot": "red",
+    "cell": [
+      1,
+      5
+    ]
+  },
+  "mirrors": [
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "lean": "right",
+      "robot": "blue"
+    },
+    {
+      "cell": [
+        7,
+        4
+      ],
+      "lean": "left",
+      "robot": "red"
+    },
+    {
+      "cell": [
+        10,
+        8
+      ],
+      "lean": "left",
+      "robot": "yellow"
+    },
+    {
+      "cell": [
+        11,
+        14
+      ],
+      "lean": "right",
+      "robot": "green"
+    }
+  ],
+  "expected": 8
+}
