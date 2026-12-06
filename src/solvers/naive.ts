@@ -3,7 +3,7 @@ import { ROBOT_COLORS } from "../model/puzzle";
 import { legalMoves, applyMove, isSolved } from "../model/rules";
 import type { SolveOptions, SolveResult, Solver } from "./types";
 
-const DEFAULT_MAX_STATES = 200_000;
+const DEFAULT_MAX_STATES = 1_000_000;
 
 /**
  * Breadth-first search over the full robot arrangement.

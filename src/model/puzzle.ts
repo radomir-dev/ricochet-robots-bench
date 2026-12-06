@@ -40,6 +40,8 @@ export interface Puzzle {
   robots: Robots;
   target: Target;
   mirrors: Mirror[];
+  /** Optimal depth established elsewhere, when one is known. */
+  expected?: number;
 }
 
 export function parsePuzzle(input: unknown): Puzzle {
@@ -55,6 +57,7 @@ export function parsePuzzle(input: unknown): Puzzle {
     robots: asRobots(raw.robots, width, height),
     target: asTarget(raw.target, width, height),
     mirrors: asMirrors(raw.mirrors, width, height),
+    expected: raw.expected === undefined ? undefined : asInteger(raw.expected, "expected", 0, 500),
   };
 
   if (puzzle.target.robot !== null && !puzzle.robots[puzzle.target.robot]) {

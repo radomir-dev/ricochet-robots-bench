@@ -26,8 +26,7 @@ describe("parsePuzzle", () => {
     expect(() => parsePuzzle(raw)).toThrow(/not on the board/);
   });
 
-  it("rejects a robot starting on a mirror", () => {
-    const raw = {
+  it("rejects a robot starting on a mirror", () => {    const raw = {
       id: "x",
       width: 5,
       height: 5,
@@ -38,5 +37,19 @@ describe("parsePuzzle", () => {
       mirrors: [{ cell: [1, 1], lean: "left" }],
     };
     expect(() => parsePuzzle(raw)).toThrow(/starts on a mirror/);
+  });
+
+  it("rejects a negative recorded depth", () => {
+    const raw = {
+      id: "x",
+      width: 5,
+      height: 5,
+      hWalls: Array(6).fill(0),
+      vWalls: Array(6).fill(0),
+      robots: { red: [1, 1] },
+      target: { robot: "red", cell: [0, 0] },
+      expected: -1,
+    };
+    expect(() => parsePuzzle(raw)).toThrow(/expected/);
   });
 });

@@ -7,6 +7,8 @@ import { benchmark, judge, type RunRecord, type RunOptions } from "./runner/run"
 import { notes, table } from "./runner/report";
 import { loadSolvers } from "./solvers/registry";
 
+const DEFAULT_TIME_LIMIT_MS = 5_000;
+
 const USAGE = `ricochet-robots-bench
 
   rrb solvers [--adapters <dir>]
@@ -53,7 +55,7 @@ async function listSolvers(args: string[]): Promise<number> {
 
 async function listPuzzles(args: string[]): Promise<number> {
   const flags = parseFlags(args);
-  const puzzles = await loadPuzzles(flags.positional[0] ?? flag(flags, "puzzles") ?? "examples/puzzles");
+  const puzzles = await loadPuzzles(flags.positional[0] ?? flag(flags, "puzzles") ?? "corpus");
   for (const puzzle of puzzles) {
     const target = puzzle.target.robot ?? "any robot";
     const robots = Object.keys(puzzle.robots).length;
@@ -72,7 +74,7 @@ async function solveOne(args: string[]): Promise<number> {
   const started = performance.now();
   const result = await info.solver.solve(puzzle, {
     maxStates: numberFlag(flags, "max-states"),
-    timeLimitMs: numberFlag(flags, "time-limit"),
+    timeLimitMs: numberFlag(flags, "time-limit") ?? DEFAULT_TIME_LIMIT_MS,
   });
   const wallMs = performance.now() - started;
   const { verdict, detail } = judge(puzzle, result);
@@ -86,12 +88,12 @@ async function solveOne(args: string[]): Promise<number> {
   for (const [index, move] of (result.moves ?? []).entries()) {
     console.log(`  ${String(index + 1).padStart(3)}       ${move.robot} ${move.dir}`);
   }
-  return verdict === "illegal" || verdict === "error" ? 1 : 0;
+  return verdict === "illegal" || verdict === "error" || verdict === "suboptimal" ? 1 : 0;
 }
 
 async function runAll(args: string[]): Promise<number> {
   const flags = parseFlags(args);
-  const puzzles = await loadPuzzles(flag(flags, "puzzles") ?? "examples/puzzles");
+  const puzzles = await loadPuzzles(flag(flags, "puzzles") ?? "corpus");
   const available = await loadSolvers(adaptersOf(flags));
   const wanted = (flag(flags, "solvers") ?? [...available.keys()].join(","))
     .split(",")
@@ -106,7 +108,7 @@ async function runAll(args: string[]): Promise<number> {
   const options: RunOptions = {
     repeat: numberFlag(flags, "repeat") ?? 3,
     maxStates: numberFlag(flags, "max-states"),
-    timeLimitMs: numberFlag(flags, "time-limit"),
+    timeLimitMs: numberFlag(flags, "time-limit") ?? DEFAULT_TIME_LIMIT_MS,
   };
   const records = await benchmark(puzzles, solvers, options);
   console.log(table(records));
@@ -134,7 +136,7 @@ async function validateOne(args: string[]): Promise<number> {
 }
 
 function failed(records: RunRecord[]): boolean {
-  return records.some((record) => record.verdict === "illegal" || record.verdict === "error");
+  return records.some((record) => record.verdict !== "legal" && record.verdict !== "unverified");
 }
 
 function adaptersOf(flags: Map<string, string>): string {

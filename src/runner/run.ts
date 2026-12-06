@@ -3,13 +3,14 @@ import { replay } from "../model/referee";
 import type { SolveResult } from "../model/solution";
 import type { SolveOptions, Solver } from "../solvers/types";
 
-export type Verdict = "legal" | "illegal" | "unverified" | "error";
+export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "error";
 
 export interface RunRecord {
   puzzle: string;
   solver: string;
   /** -1 when the solver reports that no solution exists. */
   depth: number;
+  expected?: number;
   moves: number;
   verdict: Verdict;
   detail: string;
@@ -42,6 +43,14 @@ export function judge(puzzle: Puzzle, result: SolveResult): { verdict: Verdict; 
 
   const { verdict } = replay(puzzle, result.moves);
   if (!verdict.legal) return { verdict: "illegal", detail: verdict.reason };
+
+  const expected = puzzle.expected;
+  if (expected !== undefined && result.depth > expected) {
+    return { verdict: "suboptimal", detail: `depth ${result.depth}, recorded ${expected}` };
+  }
+  if (expected !== undefined && result.depth < expected) {
+    return { verdict: "legal", detail: `beats the recorded depth of ${expected}` };
+  }
   if (!result.complete) return { verdict: "unverified", detail: "path is legal, optimality unproven" };
   return { verdict: "legal", detail: "ok" };
 }
@@ -73,6 +82,7 @@ async function measure(puzzle: Puzzle, solver: Solver, options: RunOptions): Pro
   return {
     ...base,
     depth: result.depth,
+    expected: puzzle.expected,
     moves: result.moves?.length ?? 0,
     verdict,
     detail,
