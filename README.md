@@ -284,6 +284,15 @@ C, not Go. `build.sh` pins the upstream commit and compiles it on first use, so 
 needs `cc` and network; nothing is vendored because the repository carries no license. JSON
 stops at the adapter: the C program reads a wall grid, four robot cells and a target cell.
 
+**`adapters/kwazinator/`** runs Kwazinator/RobotSolver, a C solver written for the
+robotreboot.com challenge, built the same way from a pinned commit. It answers four robots
+without mirrors, which is the same shape fogleman's takes, and it lands within a tenth of a
+millisecond of it on the same boards. Its win test only looks at robot slot 0, so the adapter
+puts the puzzle's target robot there and maps the moves back. Turku25/RobotSolver is a fork
+whose single commit lets any of the four robots reach the target; that patch is inert here for
+the reason just given, and it is unsound for its own purpose, because the search still prunes
+on the distance from slot 0 to the target.
+
 It answers only four-robot, mirror-free puzzles, and says so otherwise. The interesting part
 is why reducing five robots to four is not allowed: a robot is an obstacle but also a tool, so
 removing one can add a move, and the reduction is neither a relaxation nor a restriction.

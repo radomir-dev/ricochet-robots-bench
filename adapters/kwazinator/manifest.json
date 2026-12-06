@@ -1,0 +1,16 @@
+{
+  "name": "kwazinator",
+  "version": "0.1.0",
+  "command": [
+    "node",
+    "index.mjs"
+  ],
+  "capabilities": {
+    "robots": {
+      "max": 4
+    },
+    "mirrors": "none",
+    "maxSize": "16x16",
+    "anyTarget": false
+  }
+}
