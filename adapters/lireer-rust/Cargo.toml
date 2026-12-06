@@ -1,0 +1,8 @@
+[package]
+name = "rrb-lireer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ricochet_board = { path = "vendor/ricochet-robot-solver/ricochet_board" }
+ricochet_solver = { path = "vendor/ricochet-robot-solver/ricochet_solver" }

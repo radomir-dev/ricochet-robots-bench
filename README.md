@@ -280,6 +280,24 @@ is why reducing five robots to four is not allowed: a robot is an obstacle but a
 removing one can add a move, and the reduction is neither a relaxation nor a restriction. Its
 results on `corpus/quad/` match the baseline exactly.
 
+**`adapters/lireer-rust/`** runs Lireer's solver, using its A*. `build.sh` pins the upstream
+commit and runs `cargo build` on first use, so the first run needs Rust and network; nothing is
+vendored because the repository carries no license. JSON stops at the adapter: the Rust program
+reads a 16 by 16 wall grid, four robot cells and a target.
+
+Its board is fixed at four robots in four colours, with no mirrors and no black robot. A smaller
+puzzle is sealed into the corner and its spare robots are parked in the padding, so `one-move`
+and `two-moves` come through unchanged. A full-size board with fewer than four robots has
+nowhere safe to park them; five robots, a black robot or a mirror are refused rather than
+reduced, because dropping a robot asks a different question.
+
+On `corpus/quad/` it returns 5, 8, 5 and 6, the depths the baseline proves. Each quad board is
+its full board with the black robot removed, so comparing those depths with Kevin Cox on the
+full boards is the fifth-robot check: the depths with black are the same four, and removing it
+changed nothing here. `mirror-pair-east` is the one hard board it cannot touch, because it needs
+five robots and two mirrors; Kevin Cox settles it at 14 and this solver has nothing to say about
+it, which is a gap in scope rather than a disagreement about depth.
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
