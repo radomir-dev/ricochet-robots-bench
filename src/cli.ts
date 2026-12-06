@@ -6,8 +6,9 @@ import { parseSolution } from "./model/solution";
 import { failing, judge } from "./runner/run";
 import { incompatibility } from "./solvers/capabilities";
 import { loadSolvers } from "./solvers/registry";
-import { bench } from "./cli_bench";
-import { listPuzzles, listSolvers } from "./cli_list";
+import { harvest } from "./cli_harvest";
+import { report } from "./cli_report";
+import { listPuzzles, listSavedRuns, listSolvers } from "./cli_list";
 import { adaptersOf, flag, numberFlag, parseFlags, required } from "./cli_args";
 
 const DEFAULT_TIME_LIMIT_MS = 5_000;
@@ -17,10 +18,12 @@ const USAGE = `ricochet-robots-bench
   rrb solvers [--adapters <dir>]
   rrb puzzles [<dir>]
   rrb solve --puzzle <file> [--solver <name>] [--max-states <n>] [--time-limit <ms>]
-  rrb bench [--view pivot,leaderboard|table|grouped] [--metric solve|wall|states]
-            [--where robots=5,mirrors=true] [--group-by robots,mirrors,size]
-            [--from latest|<file>] [--out <file>]
-            [--puzzles <dir>] [--solvers <a,b>] [--repeat <n>] [--adapters <dir>]
+  rrb harvest [--puzzles <dir>] [--solvers <a,b>] [--repeat <n>] [--time-limit <ms>]
+              [--max-states <n>] [--adapters <dir>] [--out <file>]
+  rrb report [--from latest|<file>] [--view pivot,leaderboard|table|grouped]
+             [--metric solve|wall|states] [--where robots=5,mirrors=true]
+             [--group-by robots,mirrors,size] [--solvers <a,b>]
+  rrb runs [--dir <dir>]
   rrb validate --puzzle <file> --solution <file>
 
 Adapters are discovered in <dir>/<name>/manifest.json, default directory "adapters".`;
@@ -34,11 +37,15 @@ async function main(argv: string[]): Promise<number> {
       return listPuzzles(rest);
     case "solve":
       return solveOne(rest);
-    case "bench":
-      return bench(rest);
-    case "run":
+    case "harvest":
+      return harvest(rest);
     case "report":
-      console.error(`"${command}" is now "bench"; see rrb --help`);
+      return report(rest);
+    case "runs":
+      return listSavedRuns(rest);
+    case "bench":
+    case "run":
+      console.error(`"${command}" is now two commands: "harvest" produces results, "report" shows them`);
       return 1;
     case "validate":
       return validateOne(rest);

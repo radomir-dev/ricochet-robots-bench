@@ -8,19 +8,21 @@ is either reproduced move by move or reported as illegal.
 
 ```sh
 npm install
-npm run rrb -- bench
+npm run rrb -- harvest     # solve everything, write results/
+npm run rrb -- report      # read the newest run and render it
 ```
 
-`bench` solves the corpus with every solver, writes the answers to `results/`, and prints two
-views of them. Loading a saved run instead of solving again is `--from latest`, so the
-expensive part happens once and the views are free.
+Harvesting and reporting are separate commands on purpose. Harvesting is slow and happens once;
+reporting only reads a file, so views, filters and buckets are free to ask for as often as you
+like.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `rrb bench` | Solve, save, and print the views. |
-| `rrb bench --from latest` | Print the views of the most recent saved run. |
+| `rrb harvest` | Solve the corpus with every solver and save the answers. |
+| `rrb report [--from latest\|<file>]` | Render a saved run. Never solves. |
+| `rrb runs` | List the saved runs, newest first. |
 | `rrb solvers` | List the built-in solver and every adapter, with the scope each one declares. |
 | `rrb puzzles [dir]` | List the puzzles in a directory. |
 | `rrb solve --puzzle f.json [--solver name]` | Solve one puzzle and print the move list plus the replay verdict. |
@@ -64,14 +66,17 @@ whole call, `states` for search effort independent of the machine.
 
 ## Saved results
 
-Every run is written to `results/<timestamp>.json`, and `results/latest.json` points at the
-newest one. The file holds the answers, the options they were produced with, the solvers and
-their versions, and the machine they ran on, so a saved run can be read months later without
-guessing what produced it. `--out` chooses another path.
+Every harvest writes `results/<timestamp>.json`, and `results/latest.json` points at the newest
+one. The file holds the answers, the options they were produced with, the solvers and their
+versions, and the machine they ran on, so a saved run can be read months later without guessing
+what produced it. `--out` chooses another path, and `rrb runs` lists what is there.
 
-`--from <file>` reads one of those files instead of solving; passing a solving flag alongside
-it is an error rather than a silent no-op. The first line of output always states which file
-the numbers came from and how old it is.
+`rrb report` reads `latest` unless `--from` names a file, and it never solves, so passing a
+harvest flag such as `--repeat` is not accepted at all. Its first line states which file the
+numbers came from and how old it is.
+
+Report-time filters keep the expensive part paid once: `--where robots=5,mirrors=true` picks a
+bucket of puzzles and `--solvers kevincox-wasm,naive-bfs` picks the columns worth looking at.
 
 `results/` is ignored by git: timings belong to the machine that produced them, not to the
 repository.

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import type { Capabilities } from "../solvers/capabilities";
@@ -60,6 +60,34 @@ export function saveRun(
   return { meta, records, path };
 }
 
+export interface SavedRun {
+  path: string;
+  meta: RunMeta;
+  answers: number;
+}
+
+/** Every saved run in a directory, newest first, without loading the answers. */
+export function listRuns(dir = DEFAULT_DIR): SavedRun[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return [];
+  }
+
+  const runs: SavedRun[] = [];
+  for (const name of entries.filter((entry) => entry.endsWith(".json") && entry !== LATEST).sort().reverse()) {
+    const path = resolve(dir, name);
+    try {
+      const parsed = JSON.parse(readFileSync(path, "utf8")) as { meta: RunMeta; records: unknown[] };
+      runs.push({ path, meta: parsed.meta, answers: parsed.records.length });
+    } catch {
+      continue;
+    }
+  }
+  return runs;
+}
+
 /** Reads a run file, or the newest one when given "latest". */
 export function loadRun(target: string): RunFile {
   const path = target === "latest" ? latestPath() : resolve(target);
@@ -83,7 +111,7 @@ function latestPath(): string {
   try {
     raw = JSON.parse(readFileSync(pointer, "utf8"));
   } catch {
-    throw new Error(`no saved results yet: run \`rrb bench\` first`);
+    throw new Error(`no saved results yet: run \`rrb harvest\` first`);
   }
   const file = asObject(raw, pointer).file;
   if (typeof file !== "string") throw new Error(`${pointer}: expected a "file" entry`);

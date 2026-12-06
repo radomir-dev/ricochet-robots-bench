@@ -66,7 +66,7 @@ describe("saved results", () => {
   });
 
   it("says to run the benchmark when nothing is saved yet", () => {
-    expect(() => loadRun("latest")).toThrow(/rrb bench/);
+    expect(() => loadRun("latest")).toThrow(/rrb harvest/);
   });
 });
 
