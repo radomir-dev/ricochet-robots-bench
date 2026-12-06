@@ -319,6 +319,17 @@ path exists. That makes the returned depth unprovable in general, and on one mir
 it is also a move longer than the optimum, which the harness reports as `suboptimal` rather
 than smoothing over. The solver is left exactly as it behaves, because that is what it is.
 
+**`src/solvers/subgoals.ts`** decomposes the goal the way Hůla, Adamczyk and Janota describe in
+*Fast Heuristic for Ricochet Robots*: where the target robot cannot reach its tile alone, the
+component graph names a transition a helper can create, and the helper is planned into place —
+recursively, with each robot helping once — before the assisted slide. Plans are executed one
+move at a time and rebuilt whenever a slide stops short, which is how a plan survives the robots
+it did not account for.
+
+It reports `complete: false` on purpose: the paper proves optimality only inside a restricted
+space, so the depth is a found solution, not a bound. It also only argues about boards where a
+slide keeps its heading, so it declares no mirrors.
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
