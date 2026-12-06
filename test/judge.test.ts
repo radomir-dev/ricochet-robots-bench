@@ -35,6 +35,17 @@ describe("judge", () => {
     expect(judge(puzzle(3), solved)).toMatchObject({ verdict: "legal", detail: "beats the recorded depth of 3" });
   });
 
+  it("accepts an answer at the recorded depth even when the solver stopped early", () => {
+    expect(judge(puzzle(2), { ...solved, complete: false })).toEqual({ verdict: "legal", detail: "ok" });
+  });
+
+  it("keeps the optimality unproven when no depth is recorded", () => {
+    expect(judge(puzzle(), { ...solved, complete: false })).toMatchObject({
+      verdict: "unverified",
+      detail: "path is legal, optimality unproven",
+    });
+  });
+
   it("still replays the moves when no depth is recorded", () => {
     expect(judge(puzzle(), solved).verdict).toBe("legal");
   });

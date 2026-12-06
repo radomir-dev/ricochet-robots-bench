@@ -63,11 +63,10 @@ export function judge(puzzle: Puzzle, result: SolveResult): { verdict: Verdict; 
   if (!verdict.legal) return { verdict: "illegal", detail: verdict.reason };
 
   const expected = puzzle.expected;
-  if (expected !== undefined && result.depth > expected) {
-    return { verdict: "suboptimal", detail: `depth ${result.depth}, recorded ${expected}` };
-  }
-  if (expected !== undefined && result.depth < expected) {
-    return { verdict: "legal", detail: `beats the recorded depth of ${expected}` };
+  if (expected !== undefined) {
+    if (result.depth > expected) return { verdict: "suboptimal", detail: `depth ${result.depth}, recorded ${expected}` };
+    if (result.depth < expected) return { verdict: "legal", detail: `beats the recorded depth of ${expected}` };
+    return { verdict: "legal", detail: "ok" };
   }
   if (!result.complete) return { verdict: "unverified", detail: "path is legal, optimality unproven" };
   return { verdict: "legal", detail: "ok" };
