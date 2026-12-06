@@ -1,4 +1,4 @@
-import { loadPuzzles } from "./model/load";
+import { DEFAULT_PUZZLES, loadPuzzleDirs } from "./model/load";
 import { listRuns } from "./runner/results";
 import { describeCapabilities } from "./solvers/capabilities";
 import { loadSolvers } from "./solvers/registry";
@@ -25,7 +25,7 @@ export async function listSolvers(args: string[]): Promise<number> {
 
 export async function listPuzzles(args: string[]): Promise<number> {
   const flags = parseFlags(args);
-  const puzzles = await loadPuzzles(flags.positional[0] ?? flag(flags, "puzzles") ?? "corpus");
+  const puzzles = await loadPuzzleDirs(flags.positional[0] ?? flag(flags, "puzzles") ?? DEFAULT_PUZZLES);
   for (const puzzle of puzzles) {
     const target = puzzle.target.robot ?? "any robot";
     const robots = Object.keys(puzzle.robots).length;

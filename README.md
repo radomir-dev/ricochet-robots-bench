@@ -20,11 +20,11 @@ like.
 
 | Command | What it does |
 | --- | --- |
-| `rrb harvest` | Solve the corpus with every solver and save the answers. |
+| `rrb harvest` | Solve the puzzle directories with every solver and save the answers. |
 | `rrb report [--from latest\|<file>]` | Render a saved run. Never solves. |
 | `rrb runs` | List the saved runs, newest first. |
 | `rrb solvers` | List the built-in solver and every adapter, with the scope each one declares. |
-| `rrb puzzles [dir]` | List the puzzles in a directory. |
+| `rrb puzzles [dir[,dir]]` | List the puzzles in the given directories. |
 | `rrb solve --puzzle f.json [--solver name]` | Solve one puzzle and print the move list plus the replay verdict. |
 | `rrb validate --puzzle f.json --solution s.json` | Replay a move list from anywhere and report whether it is legal. |
 
@@ -35,14 +35,16 @@ rule decides every table, every star and every sort order.
 
 In the pivot table each cell is a verdict and a number: `✓` legal and optimal, `+2` legal but
 two moves long, `✗` illegal, `⏱` gave up, `–` outside the solver's declared scope or declined
-at runtime, `!` failed. The `★` marks the puzzle's winner by moves and then time. A multiple
-such as `680×` is the time against the fastest solver **that found an answer as short as this
-one**, so a fast wrong answer never sets the bar for anyone else. Rows sort by depth, so the
-board that needs the most moves sits at the bottom.
+at runtime, `!` failed. The `★` marks the puzzle's winner by moves and then time, and stars
+every solver level with the best within measurement noise, so a reported `0.0 ms` does not
+outrank a `0.007 ms` on its own. A multiple such as `680×` is the time against the fastest
+solver **that found an answer as short as this one**, so a fast wrong answer never sets the bar
+for anyone else. Rows sort by depth, so the board that needs the most moves sits at the bottom.
 
 The leaderboard sorts by answers found, then total moves beyond optimal, then geometric mean
 time. The mean is geometric because one slow puzzle would otherwise drown out the rest, and it
-covers only the puzzles that solver actually solved.
+covers only the puzzles that solver actually solved. `wins` counts firsts taken alone and
+`ties` firsts shared with another solver.
 
 `setup` is wall time minus the time the solver reported for itself: process start, runtime
 load, disk. It is reported once, here, so that `--metric solve` measures search rather than
@@ -60,8 +62,12 @@ whole call, `states` for search effort independent of the machine.
    working as solvers are added, because a new solver costs a column rather than a block of
    rows. It is the default.
 2. `leaderboard` — one row per solver. Also a default.
-3. `grouped` — one leaderboard per bucket of puzzles; see below. Implied by `--group-by`.
-4. `table` — one row per answer, with the columns the summary leaves out: the claimed depth,
+3. `scenarios` — one row per robot count and mirror setting, one column per solver, and each
+   cell that solver's time against the best optimal answer on those boards. This is the view
+   that says who is strong where: the ratios compare across rows, where raw milliseconds
+   cannot. `–` is outside the solver's scope, `·` entered but never optimal in that scenario.
+4. `grouped` — one leaderboard per bucket of puzzles; see below. Implied by `--group-by`.
+5. `table` — one row per answer, with the columns the summary leaves out: the claimed depth,
    the recorded depth, the length of the move list, and the states visited.
 
 ## Saved results
@@ -116,41 +122,47 @@ not use; the result is shown as `–` and reported as `declined`, not as an erro
 
 ## Corpus
 
-Ten boards photographed at the table, three small hand-made ones, four cut down to four
+Ten boards photographed at the table, three small hand-made ones, nine cut down to four
 robots, and one board that an exhaustive search cannot finish.
 
-| Puzzle | Photo | Target | Mirrors |
-| --- | --- | --- | --- |
-| `mirror-tangle` | `2023-01-15_IMG_20230115_012853.jpg` | red hex | 8, all over |
-| `mirror-diagonal` | `2023-03-10_IMG_2381.jpg` | red square | 4, along a diagonal |
-| `mirror-scatter` | `2026-03-28_IMG_20260328_125726256.jpg` | red circle | 8, all over |
-| `open-south` | `2026-06-22_IMG_9927.jpg` | red square | none |
-| `open-north` | `2026-09-03_IMG_0593.jpg` | red square | none |
-| `open-east` | `upload-20261205043403-dmga.jpg` | red hex | none |
-| `open-twin` | `upload-20261205045220-hog6.jpg` | red hex | none |
-| `mirror-pair-south` | `upload-20261205043422-bbhe.jpg` | red hex | 2, south half |
-| `mirror-pair-north` | `upload-20261205045153-w3hp.jpg` | red square | 2, north half |
-| `mirror-pair-east` | `2026-05-08_IMG_9627.jpg` | red hex | 2, east half |
-| `one-move`, `two-moves`, `mirror-bounce` | — | hand-made | 0, 0, 1 |
+| Puzzle | Photo | Target | Mirrors | 4 robots |
+| --- | --- | --- | --- | --- |
+| `mirror-tangle` | `2023-01-15_IMG_20230115_012853.jpg` | red hex | 8, all over | 7 |
+| `mirror-diagonal` | `2023-03-10_IMG_2381.jpg` | red square | 4, along a diagonal | 8 |
+| `mirror-scatter` | `2026-03-28_IMG_20260328_125726256.jpg` | red circle | 8, all over | 7 |
+| `open-south` | `2026-06-22_IMG_9927.jpg` | red square | none | 5 |
+| `open-north` | `2026-09-03_IMG_0593.jpg` | red square | none | 8 |
+| `open-east` | `upload-20261205043403-dmga.jpg` | red hex | none | 5 |
+| `open-twin` | `upload-20261205045220-hog6.jpg` | red hex | none | 6 |
+| `mirror-pair-south` | `upload-20261205043422-bbhe.jpg` | red hex | 2, south half | 6 |
+| `mirror-pair-north` | `upload-20261205045153-w3hp.jpg` | red square | 2, north half | 7 |
+| `mirror-pair-east` | `2026-05-08_IMG_9627.jpg` | red hex | 2, east half | — |
+| `one-move`, `two-moves`, `mirror-bounce` | — | hand-made | 0, 0, 1 | — |
 
 The photos are in `ricochet-robots-vision`, which scanned them into boards. Each puzzle file
 records the depth established for it (`expected`), which is what makes a longer answer
 reportable as `suboptimal` rather than merely suspicious.
 
 `corpus/hard/` holds boards an exhaustive search cannot finish inside the default limits, so
-they are kept out of the default run and passed with `--puzzles corpus/hard`.
+they are kept out of the default run and passed with `--puzzles corpus,corpus/hard`.
+
+`--puzzles` takes a comma-separated list of directories, and the default is `corpus,corpus/quad`,
+so the four-robot reductions compete in the same run as the five-robot boards they came from.
+`--puzzles corpus` leaves them out.
 
 `open-twin` and `mirror-pair-south` are the same board photographed twice: same robots, same
 target, three of four quadrants identical. They differ in the bottom-left quadrant and in the
 mirrors, which makes the pair a free check that a solver notices mirrors at all.
 
-`corpus/quad/` holds four of those positions with the black robot removed, so four robots is
-the whole puzzle rather than a reduction of a five-robot one. Solvers that only handle four
-robots compete there.
+`corpus/quad/` holds every five-robot board in the default run with the black robot removed,
+so four robots is the whole puzzle rather than a reduction of a five-robot one. Solvers that
+only handle four robots compete there.
 
 Removing a robot is not a relaxation: a robot is an obstacle but also a tool, and taking one
-away can make a puzzle harder. So a solver that sees fewer robots is answering a different
-question, not a looser one, and has to say so rather than report a depth.
+away can make a puzzle harder. Both happen here: `mirror-tangle` needs five moves with the
+black robot and seven without, `mirror-diagonal` seven and eight, while `mirror-pair-south`
+needs six either way. A solver that sees fewer robots is answering a different question, not a
+looser one, and has to say so rather than report a depth.
 
 ## Puzzle format
 
@@ -250,8 +262,8 @@ worked example of the protocol, and it had to solve three problems worth knowing
 1. The board is fixed at 16 by 16 with five robots. A smaller puzzle is placed in the corner
    and sealed with walls on its south and east edges, and the spare robots are parked in the
    padding where nothing can reach them, so the depth comes through unchanged. On a full-size
-   board with fewer than five robots there is nowhere to park them: the adapter places them
-   anyway and reports `complete: false`, because they are now obstacles that can move.
+   board with fewer than five robots there is nowhere to park them, and inventing a cell would
+   change the answer, so it declines instead of guessing.
 2. An empty move list means a solved board and an unsolvable one alike, so the adapter checks
    the input itself before calling zero moves a solution.
 3. A mirror that bounces every robot has no representation, since every mirror belongs to a

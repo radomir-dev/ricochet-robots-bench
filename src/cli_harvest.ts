@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import { loadPuzzles } from "./model/load";
+import { DEFAULT_PUZZLES, loadPuzzleDirs } from "./model/load";
 import { benchmark, failed, type RunOptions } from "./runner/run";
 import { saveRun, type SolverSummary } from "./runner/results";
 import { adaptersOf, flag, numberFlag, parseFlags } from "./cli_args";
@@ -12,7 +12,7 @@ export async function harvest(args: string[]): Promise<number> {
   const flags = parseFlags(args);
   const started = Date.now();
 
-  const puzzles = await loadPuzzles(flag(flags, "puzzles") ?? "corpus");
+  const puzzles = await loadPuzzleDirs(flag(flags, "puzzles") ?? DEFAULT_PUZZLES);
   const available = await loadSolvers(adaptersOf(flags));
   const solvers = choose(available, flag(flags, "solvers"));
   const options: RunOptions = {

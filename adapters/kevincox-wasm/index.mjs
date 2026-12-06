@@ -24,6 +24,13 @@ process.stdin.on("end", () => {
 
 function solve(puzzle) {
   const { bytes, intruders } = encodeGame(puzzle);
+  if (intruders > 0) {
+    const robots = intruders === 1 ? "robot" : "robots";
+    return {
+      unsupported: `no room to park ${intruders} spare ${robots} on a ${puzzle.width} by ${puzzle.height} board`,
+    };
+  }
+
   const started = performance.now();
   const { Solve: solution } = execute({ Solve: Buffer.from(bytes).toString("base64url") });
   const timeMs = performance.now() - started;
@@ -38,7 +45,7 @@ function solve(puzzle) {
   return {
     depth: steps.length,
     moves: steps.map((step) => ({ robot: COLOURS[step.robot], dir: step.direction })),
-    complete: intruders === 0,
+    complete: true,
     states: solution.visited_states,
     timeMs,
   };

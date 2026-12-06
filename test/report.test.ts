@@ -3,7 +3,8 @@ import { board } from "./helpers";
 import type { RunRecord } from "../src/runner/run";
 import { compare, excess, geomean, marker, metricValue } from "../src/runner/rank";
 import { grouped, leaderboard, pivot } from "../src/runner/summary";
-import { notes } from "../src/runner/report";
+import { scenarios } from "../src/runner/scenarios";
+import { notes, table } from "../src/runner/report";
 import { puzzleTags, tagFilter } from "../src/model/tags";
 import { supports } from "../src/solvers/capabilities";
 
@@ -76,6 +77,87 @@ describe("pivot", () => {
     const text = pivot(rows, "solve");
     expect(text).toMatch(/✓ 2\.3 ★/);
     expect(text).toMatch(/\+2 0\.4/);
+  });
+
+  it("stars every solver level with the best, and only those", () => {
+    const rows = [
+      record({ solver: "clocked", solveMs: 0.007 }),
+      record({ solver: "reported-zero", solveMs: 0 }),
+      record({ solver: "behind", solveMs: 5 }),
+    ];
+    const row = pivot(rows, "solve").split("\n")[2];
+    expect(row.match(/★/g)).toHaveLength(2);
+    expect(row).toContain("5.0");
+    expect(row).not.toMatch(/5\.0 ★/);
+  });
+
+  it("says how many robots each board has", () => {
+    const rows = [record({ puzzle: "p", tags: { robots: 4, mirrors: false, size: "16x16" }, solveMs: 1 })];
+    expect(pivot(rows, "solve").split("\n")[2]).toMatch(/^p\s+4\s+5\s/);
+  });
+});
+
+describe("table", () => {
+  it("carries the robot count beside each answer", () => {
+    const lines = table([record({ puzzle: "p", tags: { robots: 4, mirrors: false, size: "16x16" } })]).split("\n");
+    expect(lines[0]).toMatch(/^puzzle\s+robots\s+solver/);
+    expect(lines[2]).toMatch(/^p\s+4\s+s\s/);
+  });
+});
+
+describe("leaderboard ties", () => {
+  it("counts a first taken alone apart from one shared", () => {
+    const rows = [
+      record({ puzzle: "a", solver: "lone", solveMs: 1 }),
+      record({ puzzle: "a", solver: "other", solveMs: 0.95 }),
+      record({ puzzle: "b", solver: "lone", solveMs: 1 }),
+      record({ puzzle: "b", solver: "other", solveMs: 5 }),
+    ];
+    const text = leaderboard(rows, "solve");
+    expect(text).toMatch(/lone\s+2\/2\s+2\/2\s+0\s+1\s+1\s/);
+    expect(text).toMatch(/other\s+2\/2\s+2\/2\s+0\s+0\s+1\s/);
+  });
+});
+
+describe("scenarios", () => {
+  const tags = (robots: number, mirrors: boolean) => ({ robots, mirrors, size: "16x16" });
+
+  it("normalises each puzzle to its fastest optimal answer", () => {
+    const rows = [
+      record({ puzzle: "a", solver: "fast", tags: tags(5, false), solveMs: 2 }),
+      record({ puzzle: "a", solver: "slow", tags: tags(5, false), solveMs: 20 }),
+      record({ puzzle: "b", solver: "fast", tags: tags(5, false), solveMs: 20 }),
+      record({ puzzle: "b", solver: "slow", tags: tags(5, false), solveMs: 2 }),
+    ];
+    const text = scenarios(rows, "solve");
+    const [header, , row] = text.split("\n");
+    expect(header).toMatch(/fast\s+slow/);
+    expect(row).toContain("open · 5 robots · 2 puzzles · 2/2 entered");
+    expect(row.match(/3\.2×/g)).toHaveLength(2);
+  });
+
+  it("tells a solver that cannot enter apart from one that entered and missed", () => {
+    const rows = [
+      record({ puzzle: "a", solver: "here", tags: tags(4, false), solveMs: 2 }),
+      record({ puzzle: "a", solver: "absent", tags: tags(4, false), verdict: "unsupported", depth: -1, moves: 0 }),
+      record({ puzzle: "a", solver: "late", tags: tags(4, false), depth: 6, verdict: "suboptimal", solveMs: 1 }),
+    ];
+    const [header, , row] = scenarios(rows, "solve").split("\n");
+    expect(header).toMatch(/here\s+absent\s+late/);
+    expect(row).toContain("2/3 entered");
+    expect(row).toMatch(/1\.0×\s+–\s+·/);
+  });
+
+  it("does not divide by a clock that reported zero", () => {
+    const rows = [
+      record({ puzzle: "a", solver: "zero", tags: tags(1, true), solveMs: 0 }),
+      record({ puzzle: "a", solver: "tiny", tags: tags(1, true), solveMs: 0.01 }),
+      record({ puzzle: "a", solver: "real", tags: tags(1, true), solveMs: 2 }),
+    ];
+    const [header, , row] = scenarios(rows, "solve").split("\n");
+    expect(header).toMatch(/tiny\s+zero\s+real/);
+    expect(row).not.toMatch(/Infinity|NaN/);
+    expect(row).toMatch(/1\.0×\s+1\.0×\s+40×/);
   });
 });
 

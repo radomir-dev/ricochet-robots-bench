@@ -16,11 +16,11 @@ const DEFAULT_TIME_LIMIT_MS = 5_000;
 const USAGE = `ricochet-robots-bench
 
   rrb solvers [--adapters <dir>]
-  rrb puzzles [<dir>]
+  rrb puzzles [<dir>[,<dir>]]
   rrb solve --puzzle <file> [--solver <name>] [--max-states <n>] [--time-limit <ms>]
-  rrb harvest [--puzzles <dir>] [--solvers <a,b>] [--repeat <n>] [--time-limit <ms>]
+  rrb harvest [--puzzles <dir>[,<dir>]] [--solvers <a,b>] [--repeat <n>] [--time-limit <ms>]
               [--max-states <n>] [--adapters <dir>] [--out <file>]
-  rrb report [--from latest|<file>] [--view pivot,leaderboard|table|grouped]
+  rrb report [--from latest|<file>] [--view pivot,leaderboard,scenarios|table|grouped]
              [--metric solve|wall|states] [--where robots=5,mirrors=true]
              [--group-by robots,mirrors,size] [--solvers <a,b>]
   rrb runs [--dir <dir>]

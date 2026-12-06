@@ -1,6 +1,6 @@
 import type { RunRecord } from "./run";
 
-const HEADERS = ["puzzle", "solver", "depth", "expected", "moves", "verdict", "states", "wall ms", "solve ms"];
+const HEADERS = ["puzzle", "robots", "solver", "depth", "expected", "moves", "verdict", "states", "wall ms", "solve ms"];
 
 export function table(records: RunRecord[]): string {
   const rows = records.map(toRow);
@@ -35,6 +35,7 @@ export function notes(records: RunRecord[]): string {
 function toRow(record: RunRecord): string[] {
   return [
     record.puzzle,
+    String(record.tags.robots),
     record.solver,
     record.depth < 0 ? "none" : String(record.depth),
     record.expected === undefined ? "-" : String(record.expected),

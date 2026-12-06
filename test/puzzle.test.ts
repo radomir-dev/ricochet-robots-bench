@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "../src/model/puzzle";
+import { loadPuzzleDirs } from "../src/model/load";
 import { board } from "./helpers";
+
+describe("loadPuzzleDirs", () => {
+  it("reads several directories, and refuses the same puzzle twice", async () => {
+    const both = await loadPuzzleDirs("corpus,corpus/quad");
+    expect(both.some((puzzle) => puzzle.id === "open-east-quad")).toBe(true);
+    expect(new Set(both.map((puzzle) => puzzle.id)).size).toBe(both.length);
+
+    await expect(loadPuzzleDirs("corpus,corpus")).rejects.toThrow(/found in both/);
+  });
+});
 
 describe("parsePuzzle", () => {
   it("fills in the outer border", () => {
