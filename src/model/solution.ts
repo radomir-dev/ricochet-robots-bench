@@ -3,7 +3,7 @@ import { DIRECTIONS, ROBOT_COLORS, type Move } from "./puzzle";
 export interface SolveResult {
   /** Number of moves in an optimal solution, or -1 when no solution exists. */
   depth: number;
-  /** Set when the solver cannot represent this puzzle at all, with the reason. */
+  /** Set when the solver cannot represent or accept this puzzle, with the reason. */
   unsupported?: string;
   /** The move list, or null when the solver only reports a depth. */
   moves: Move[] | null;

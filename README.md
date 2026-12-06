@@ -42,7 +42,8 @@ Fewer moves wins. Time only separates solvers that found equally long answers. T
 rule decides every table, every star and every sort order.
 
 In the pivot table each cell is a verdict and a number: `✓` legal and optimal, `+2` legal but
-two moves long, `✗` illegal, `⏱` gave up, `–` outside the solver's declared scope, `!` failed.
+two moves long, `✗` illegal, `⏱` gave up, `–` outside the solver's declared scope or declined
+at runtime, `!` failed.
 The `★` marks the puzzle's winner by moves and then time. A multiple such as `684×` is the
 time against the fastest solver **that found an answer as short as this one**, so a fast wrong
 answer never sets the bar for anyone else. Rows sort by depth, so the board that needs the
@@ -62,8 +63,22 @@ looking.
 A solver declares what it accepts, and the harness never asks it anything else.
 
 ```json
-{ "name": "fogleman", "capabilities": { "robots": [4], "mirrors": false } }
+{
+  "name": "lireer",
+  "capabilities": {
+    "robots": { "max": 4 },
+    "colors": ["red", "green", "yellow", "blue"],
+    "mirrors": "none",
+    "maxSize": "16x16",
+    "anyTarget": false
+  }
+}
 ```
+
+`robots` is either an exact list such as `[4, 5]` or a range such as `{ "min": 4, "max": 5 }`.
+`colors` names the robot colours the solver can put on the board, `mirrors` is `"none"`,
+`"colorless"`, `"colored"` or `"any"`, `maxSize` caps both dimensions, and `anyTarget: false`
+says it needs a named target robot. Every field is optional; an omitted field is unconstrained.
 
 Puzzles are tagged from the board itself — robot count, mirrors, size, depth — so the tags
 cannot drift away from the files. `rrb report --group-by robots` then gives each bucket its
@@ -82,8 +97,9 @@ naive-bfs    4/4      4/4       0     0  52.3 ms   0.0 ms
 splits on both at once. Buckets under ten puzzles are marked provisional, because at that size
 one unusual board can turn the ranking over.
 
-A solver that answers `unsupported` for something it declared it supports is reported as an
-error, since that is a bug rather than a scope.
+A declared scope is an advertisement, not a promise. A solver can still decline a puzzle
+inside it when the limit depends on the board, such as having nowhere to park a robot it does
+not use; the result is shown as `–` and reported as `declined`, not as an error.
 
 ## The raw table
 
@@ -112,7 +128,7 @@ raise them.
 
 | Command | What it does |
 | --- | --- |
-| `rrb solvers` | List the built-in solver and every adapter under `adapters/`. |
+| `rrb solvers` | List the built-in solver and every adapter, with the scope each one declares. |
 | `rrb puzzles [dir]` | List the puzzles in a directory. |
 | `rrb solve --puzzle f.json [--solver name]` | Solve one puzzle and print the move list plus the replay verdict. |
 | `rrb run [--puzzles dir] [--solvers a,b] [--repeat n]` | Solve the corpus with each solver and print one row per answer. |
@@ -204,26 +220,46 @@ wrong in that case.
 
 ## Adding a solver
 
-Two ways in, both plugging into the same `Solver` interface in `src/solvers/types.ts`.
+Two ways in, both through a folder under `adapters/` with a `manifest.json` that carries the
+name, version and capabilities. The manifest says `command` for a subprocess or `module` for
+an in-process solver; not both.
 
-**In process**, for a solver written in TypeScript: implement `solve(puzzle, options)` and
-return `{ depth, moves, complete }`, then register it in `src/solvers/registry.ts`.
+**In process**, for a solver written in TypeScript: point `module` at a file that
+default-exports `solve(puzzle, options)`. Nothing else in the harness changes.
 
-**Out of process**, for anything else: create a folder under `adapters/` with a
-`manifest.json` and the program it names. The harness runs one process per puzzle, writes one
-line of JSON to stdin, and reads one line of JSON from stdout.
+```ts
+import type { SolveResult } from "../../src/solvers/types";
+
+export default async function solve(): Promise<SolveResult> {
+  return { depth: 0, moves: [], complete: true };
+}
+```
+
+```json
+{
+  "name": "johnnoel",
+  "version": "0.1.0",
+  "module": "./index.ts",
+  "capabilities": { "robots": { "max": 4 }, "mirrors": "none" }
+}
+```
+
+**Out of process**, for anything else: point `command` at the program to run. The harness runs
+one process per puzzle, writes one line of JSON to stdin, and reads one line of JSON from
+stdout.
 
 ```json
 {
   "name": "kevincox-rust",
   "version": "0.1.0",
   "command": ["./target/release/rrb-adapter"],
-  "capabilities": { "robots": [5], "mirrors": true, "sizes": ["16x16"] }
+  "capabilities": { "robots": { "max": 5 }, "maxSize": "16x16" }
 }
 ```
 
-`capabilities` may be omitted, which means the solver accepts anything; then it answers
-`unsupported` at runtime for what it cannot express.
+`capabilities` may be omitted, which means the solver accepts anything; it can then answer
+`unsupported` at runtime for what it cannot express, and the harness records that as
+`declined`.
 
 The command runs with the adapter folder as its working directory.
 
@@ -249,7 +285,7 @@ Response on stdout, one line:
 | `complete` | `false` when a state or time limit cut the search short, or when the answer is only an upper bound. |
 | `states` | Distinct states visited, optional. |
 | `timeMs` | Internal search time, optional; the harness times the process itself. |
-| `unsupported` | Set instead of an answer when the solver cannot represent the puzzle at all, with the reason. |
+| `unsupported` | Set instead of an answer when the solver cannot represent or accept this puzzle, with the reason. |
 
 Diagnostics belong on stderr, where they are shown if the result cannot be used. An adapter
 that does not answer within 60 seconds is killed and reported as an error.

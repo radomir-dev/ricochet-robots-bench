@@ -41,6 +41,6 @@ describe("judge", () => {
 
   it("takes an out-of-scope puzzle as a result, not a failure", () => {
     const verdict = judge(puzzle(2), { depth: -1, moves: null, complete: false, unsupported: "five robots" });
-    expect(verdict).toEqual({ verdict: "unsupported", detail: "five robots" });
+    expect(verdict).toEqual({ verdict: "declined", detail: "five robots" });
   });
 });

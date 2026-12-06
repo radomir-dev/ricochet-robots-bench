@@ -15,12 +15,19 @@ export function table(records: RunRecord[]): string {
 }
 
 export function notes(records: RunRecord[]): string {
+  const declined = records.filter((record) => record.verdict === "declined");
   const flagged = records.filter(
-    (record) => record.verdict !== "unsupported" && (record.verdict !== "legal" || record.detail !== "ok"),
+    (record) =>
+      record.verdict !== "unsupported" &&
+      record.verdict !== "declined" &&
+      (record.verdict !== "legal" || record.detail !== "ok"),
   );
   const outOfScope = records.filter((record) => record.verdict === "unsupported").length;
 
-  const lines = flagged.map((record) => `${record.puzzle} / ${record.solver}: ${record.verdict} — ${record.detail}`);
+  const lines = [
+    ...flagged.map((record) => `${record.puzzle} / ${record.solver}: ${record.verdict} — ${record.detail}`),
+    ...declined.map((record) => `${record.puzzle} / ${record.solver}: declined — ${record.detail}`),
+  ];
   if (outOfScope > 0) lines.push(`${outOfScope} results out of scope for the solver that produced them`);
   return lines.length === 0 ? "all results replayed cleanly" : lines.join("\n");
 }

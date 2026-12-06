@@ -8,6 +8,7 @@ const FLOOR_MS = 0.05;
 
 /** The number the ranking and the tables measure: it is what a solver can control. */
 export function metricValue(record: RunRecord, metric: Metric): number | undefined {
+  if (record.verdict === "unsupported" || record.verdict === "declined" || record.verdict === "error") return undefined;
   if (metric === "states") return record.states;
   if (metric === "wall") return Number.isFinite(record.wallMs) ? record.wallMs : undefined;
   if (record.solveMs !== undefined) return record.solveMs;
@@ -39,6 +40,7 @@ export function marker(record: RunRecord): string {
     case "unverified":
       return "⏱";
     case "unsupported":
+    case "declined":
       return "–";
     case "error":
       return "!";

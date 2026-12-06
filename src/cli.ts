@@ -8,7 +8,9 @@ import { notes, table } from "./runner/report";
 import { METRICS, sortByRank, type Metric } from "./runner/rank";
 import { grouped, leaderboard, pivot } from "./runner/summary";
 import { parseTags, tagFilter } from "./model/tags";
+import { incompatibility } from "./solvers/capabilities";
 import { loadSolvers } from "./solvers/registry";
+import { listPuzzles, listSolvers } from "./cli_list";
 import { adaptersOf, flag, numberFlag, parseFlags, required, type Flags } from "./cli_args";
 
 const DEFAULT_TIME_LIMIT_MS = 5_000;
@@ -51,33 +53,19 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
-async function listSolvers(args: string[]): Promise<number> {
-  const flags = parseFlags(args);
-  const solvers = await loadSolvers(adaptersOf(flags));
-  const width = Math.max(...[...solvers.keys()].map((name) => name.length));
-  for (const [name, info] of solvers) {
-    console.log(`${name.padEnd(width)}  ${info.solver.version.padEnd(8)}  ${info.origin}`);
-  }
-  return 0;
-}
-
-async function listPuzzles(args: string[]): Promise<number> {
-  const flags = parseFlags(args);
-  const puzzles = await loadPuzzles(flags.positional[0] ?? flag(flags, "puzzles") ?? "corpus");
-  for (const puzzle of puzzles) {
-    const target = puzzle.target.robot ?? "any robot";
-    const robots = Object.keys(puzzle.robots).length;
-    console.log(`${puzzle.id.padEnd(16)} ${puzzle.width}x${puzzle.height}  ${robots} robots  ${target} at (${puzzle.target.cell.x}, ${puzzle.target.cell.y})`);
-  }
-  return 0;
-}
-
 async function solveOne(args: string[]): Promise<number> {
   const flags = parseFlags(args);
   const puzzle = parsePuzzle(await readJsonFile(required(flags, "puzzle")));
   const name = flag(flags, "solver") ?? "naive-bfs";
   const info = (await loadSolvers(adaptersOf(flags))).get(name);
   if (!info) throw new Error(`unknown solver "${name}"`);
+
+  const outside = incompatibility(info.solver.capabilities, puzzle);
+  if (outside) {
+    console.log(`${puzzle.id} / ${info.solver.name}`);
+    console.log(`  skipped   outside its declared scope: ${outside}`);
+    return 0;
+  }
 
   const started = performance.now();
   const result = await info.solver.solve(puzzle, {
