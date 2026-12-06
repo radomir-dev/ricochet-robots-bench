@@ -194,6 +194,14 @@ which bounces every robot, while a colour lets that colour pass straight through
 reported as such rather than as an error, because the recorded value is the thing that is
 wrong in that case.
 
+## Board analysis
+
+`src/model/components.ts` reads a board as a graph: an edge for every slide a robot can take when
+no other robot is on the board. From it come the strongly connected components, which tiles a lone
+robot can reach from a tile and which can reach it, and the transitions a helper robot can create —
+a slide cut short by another robot standing on the far side of the stopping cell. Nothing uses it
+yet; it is the table the subgoal decomposition needs.
+
 ## Rules the harness enforces
 
 1. A move names one robot and a compass direction. It slides until a wall, the board edge or
