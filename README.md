@@ -287,6 +287,16 @@ full-size board with fewer than four robots has nowhere safe to park them; five 
 robot or a mirror are refused rather than reduced, because dropping a robot asks a different
 question.
 
+**`src/solvers/johnnoel/`** runs johnnoel's TypeScript solver in process, the first one to take
+that path rather than the subprocess protocol. It is A* over robot arrangements with a lower
+bound from a precomputed slide distance to the target, adapted from the upstream source under
+its MIT licence, which ships beside it.
+
+Its search never revisits a state, so the first path that reaches one wins even when a shorter
+path exists. That makes the returned depth unprovable in general, and on one mirror-free board
+it is also a move longer than the optimum, which the harness reports as `suboptimal` rather
+than smoothing over. The solver is left exactly as it behaves, because that is what it is.
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
