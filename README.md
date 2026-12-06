@@ -20,11 +20,11 @@ like.
 
 | Command | What it does |
 | --- | --- |
-| `rrb harvest` | Solve the corpus with every solver and save the answers. |
+| `rrb harvest` | Solve the puzzle directories with every solver and save the answers. |
 | `rrb report [--from latest\|<file>]` | Render a saved run. Never solves. |
 | `rrb runs` | List the saved runs, newest first. |
 | `rrb solvers` | List the built-in solver and every adapter, with the scope each one declares. |
-| `rrb puzzles [dir]` | List the puzzles in a directory. |
+| `rrb puzzles [dir[,dir]]` | List the puzzles in the given directories. |
 | `rrb solve --puzzle f.json [--solver name]` | Solve one puzzle and print the move list plus the replay verdict. |
 | `rrb validate --puzzle f.json --solution s.json` | Replay a move list from anywhere and report whether it is legal. |
 
@@ -35,14 +35,16 @@ rule decides every table, every star and every sort order.
 
 In the pivot table each cell is a verdict and a number: `✓` legal and optimal, `+2` legal but
 two moves long, `✗` illegal, `⏱` gave up, `–` outside the solver's declared scope or declined
-at runtime, `!` failed. The `★` marks the puzzle's winner by moves and then time. A multiple
-such as `680×` is the time against the fastest solver **that found an answer as short as this
-one**, so a fast wrong answer never sets the bar for anyone else. Rows sort by depth, so the
-board that needs the most moves sits at the bottom.
+at runtime, `!` failed. The `★` marks the puzzle's winner by moves and then time, and stars
+every solver level with the best within measurement noise, so a reported `0.0 ms` does not
+outrank a `0.007 ms` on its own. A multiple such as `680×` is the time against the fastest
+solver **that found an answer as short as this one**, so a fast wrong answer never sets the bar
+for anyone else. Rows sort by depth, so the board that needs the most moves sits at the bottom.
 
 The leaderboard sorts by answers found, then total moves beyond optimal, then geometric mean
 time. The mean is geometric because one slow puzzle would otherwise drown out the rest, and it
-covers only the puzzles that solver actually solved.
+covers only the puzzles that solver actually solved. `wins` counts firsts taken alone and
+`ties` firsts shared with another solver.
 
 `setup` is wall time minus the time the solver reported for itself: process start, runtime
 load, disk. It is reported once, here, so that `--metric solve` measures search rather than
@@ -60,8 +62,12 @@ whole call, `states` for search effort independent of the machine.
    working as solvers are added, because a new solver costs a column rather than a block of
    rows. It is the default.
 2. `leaderboard` — one row per solver. Also a default.
-3. `grouped` — one leaderboard per bucket of puzzles; see below. Implied by `--group-by`.
-4. `table` — one row per answer, with the columns the summary leaves out: the claimed depth,
+3. `scenarios` — one row per robot count and mirror setting, one column per solver, and each
+   cell that solver's time against the best optimal answer on those boards. This is the view
+   that says who is strong where: the ratios compare across rows, where raw milliseconds
+   cannot. `–` is outside the solver's scope, `·` entered but never optimal in that scenario.
+4. `grouped` — one leaderboard per bucket of puzzles; see below. Implied by `--group-by`.
+5. `table` — one row per answer, with the columns the summary leaves out: the claimed depth,
    the recorded depth, the length of the move list, and the states visited.
 
 ## Saved results
@@ -138,7 +144,11 @@ records the depth established for it (`expected`), which is what makes a longer 
 reportable as `suboptimal` rather than merely suspicious.
 
 `corpus/hard/` holds boards an exhaustive search cannot finish inside the default limits, so
-they are kept out of the default run and passed with `--puzzles corpus/hard`.
+they are kept out of the default run and passed with `--puzzles corpus,corpus/hard`.
+
+`--puzzles` takes a comma-separated list of directories, and the default is `corpus,corpus/quad`,
+so the four-robot reductions compete in the same run as the five-robot boards they came from.
+`--puzzles corpus` leaves them out.
 
 `open-twin` and `mirror-pair-south` are the same board photographed twice: same robots, same
 target, three of four quadrants identical. They differ in the bottom-left quadrant and in the

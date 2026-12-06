@@ -4,9 +4,10 @@ import { notes, table } from "./runner/report";
 import { METRICS, sortByRank, type Metric } from "./runner/rank";
 import { describeRun, loadRun } from "./runner/results";
 import { grouped, leaderboard, pivot } from "./runner/summary";
+import { scenarios } from "./runner/scenarios";
 import { flag, parseFlags, required, type Flags } from "./cli_args";
 
-const VIEWS = ["pivot", "leaderboard", "table", "grouped"] as const;
+const VIEWS = ["pivot", "leaderboard", "scenarios", "table", "grouped"] as const;
 type View = (typeof VIEWS)[number];
 
 const METRIC_LABELS: Record<Metric, string> = { solve: "solve ms", wall: "wall ms", states: "states" };
@@ -60,6 +61,7 @@ function viewsOf(flags: Flags): View[] {
 function render(view: View, records: RunRecord[], metric: Metric, flags: Flags): string {
   if (view === "pivot") return pivot(records, metric);
   if (view === "leaderboard") return leaderboard(records, metric);
+  if (view === "scenarios") return scenarios(records, metric);
   if (view === "table") return table(sortByRank(records, metric));
   return grouped(records, metric, parseTags(required(flags, "group-by")));
 }

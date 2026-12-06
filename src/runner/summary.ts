@@ -10,10 +10,10 @@ import {
   winners,
   type Metric,
 } from "./rank";
+import { WORTH_SHOWING, formatRatio } from "./format";
 import { tagValue, type TagKey } from "../model/tags";
 import type { RunRecord } from "./run";
 
-const WORTH_SHOWING = 1.05;
 const ENOUGH_PUZZLES = 10;
 
 /**
@@ -34,7 +34,7 @@ export function pivot(records: RunRecord[], metric: Metric): string {
         depth: depthOf(list),
         cells: solvers.map((solver) => {
           const record = list.find((entry) => entry.solver === solver);
-          return record ? cell(record, bests, stars.get(id), metric) : "–";
+          return record ? cell(record, bests, stars.get(id)?.includes(record) ?? false, metric) : "–";
         }),
       };
     });
@@ -61,7 +61,7 @@ export function pivot(records: RunRecord[], metric: Metric): string {
 
 /** One row per solver: the headline, and the only view where solvers are directly comparable. */
 export function leaderboard(records: RunRecord[], metric: Metric): string {
-  const stars = new Set([...winners(records, metric).values()]);
+  const stars = winners(records, metric);
   const solvers = [...new Set(records.map((record) => record.solver))];
 
   const rows = solvers.map((solver) => {
@@ -71,7 +71,8 @@ export function leaderboard(records: RunRecord[], metric: Metric): string {
     const optimal = attempted.filter(isOptimal);
     const total = attempted.length;
     const excessMoves = legal.reduce((sum, record) => sum + (excess(record) ?? 0), 0);
-    const wins = own.filter((record) => stars.has(record)).length;
+    const wins = own.filter((record) => standing(stars.get(record.puzzle), record) === "solo").length;
+    const ties = own.filter((record) => standing(stars.get(record.puzzle), record) === "tie").length;
     const times = optimal.map((record) => metricValue(record, metric)).filter((value): value is number => value !== undefined);
     const setup = own
       .filter((record) => record.solveMs !== undefined && Number.isFinite(record.wallMs))
@@ -84,6 +85,7 @@ export function leaderboard(records: RunRecord[], metric: Metric): string {
       optimal: total === 0 ? "-" : `${optimal.length}/${total}`,
       excess: excessMoves,
       wins,
+      ties,
       time: geomean(times),
       setup: median(setup),
     };
@@ -97,19 +99,20 @@ export function leaderboard(records: RunRecord[], metric: Metric): string {
       left.solver.localeCompare(right.solver),
   );
 
-  const headers = ["solver", "legal", "optimal", "excess", "wins", "geomean", "setup"];
+  const headers = ["solver", "legal", "optimal", "excess", "wins", "ties", "geomean", "setup"];
   const body = rows.map((row) => [
     row.solver,
     row.legal,
     row.optimal,
     String(row.excess),
     String(row.wins),
+    String(row.ties),
     row.time === undefined ? "-" : `${row.time.toFixed(1)} ms`,
     row.setup === undefined ? "-" : `${row.setup.toFixed(1)} ms`,
   ]);
 
   const widths = headers.map((header, column) => Math.max(header.length, ...body.map((row) => row[column].length)));
-  const numeric = new Set([1, 2, 3, 4, 5, 6]);
+  const numeric = new Set([1, 2, 3, 4, 5, 6, 7]);
   const line = (cells: string[]) =>
     cells.map((text, column) => (numeric.has(column) ? text.padStart(widths[column]) : text.padEnd(widths[column]))).join("  ");
 
@@ -119,7 +122,7 @@ export function leaderboard(records: RunRecord[], metric: Metric): string {
 function cell(
   record: RunRecord,
   bests: Map<number, number>,
-  winner: RunRecord | undefined,
+  winner: boolean,
   metric: Metric,
 ): string {
   const text = marker(record);
@@ -131,17 +134,19 @@ function cell(
 
   const parts = [text, format(value, metric)];
   if (ratio !== undefined && ratio > WORTH_SHOWING) parts.push(formatRatio(ratio));
-  else if (record === winner) parts.push("★");
+  if (winner) parts.push("★");
 
   return parts.join(" ");
 }
 
-function format(value: number, metric: Metric): string {
-  return metric === "states" ? String(Math.round(value)) : value.toFixed(1);
+/** Which share of a puzzle's first place this record holds: all of it, part of it, or none. */
+function standing(list: RunRecord[] | undefined, record: RunRecord): "solo" | "tie" | "none" {
+  if (!list?.includes(record)) return "none";
+  return list.length === 1 ? "solo" : "tie";
 }
 
-function formatRatio(ratio: number): string {
-  return ratio >= 10 ? `${Math.round(ratio)}×` : `${ratio.toFixed(1)}×`;
+function format(value: number, metric: Metric): string {
+  return metric === "states" ? String(Math.round(value)) : value.toFixed(1);
 }
 
 function depthOf(records: RunRecord[]): number {

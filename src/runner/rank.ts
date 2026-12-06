@@ -4,7 +4,11 @@ export type Metric = "solve" | "wall" | "states";
 
 export const METRICS: readonly Metric[] = ["solve", "wall", "states"];
 
-const FLOOR_MS = 0.05;
+export const FLOOR_MS = 0.05;
+
+/** Two answers closer than this are level: a timing over one machine's clock, not a result. */
+const TIE_RATIO = 0.1;
+const TIE_FLOOR_MS = 0.02;
 
 /** The number the ranking and the tables measure: it is what a solver can control. */
 export function metricValue(record: RunRecord, metric: Metric): number | undefined {
@@ -79,12 +83,26 @@ export function tierBests(
   return bests;
 }
 
-export function winners(records: RunRecord[], metric: Metric): Map<string, RunRecord> {
-  const best = new Map<string, RunRecord>();
+/** Every solver level with the best: same move count, and a time within measurement noise. */
+export function winners(records: RunRecord[], metric: Metric): Map<string, RunRecord[]> {
+  const puzzles = new Map<string, RunRecord[]>();
   for (const record of records) {
     if (!isLegal(record)) continue;
-    const current = best.get(record.puzzle);
-    if (!current || compare(record, current, metric) < 0) best.set(record.puzzle, record);
+    const list = puzzles.get(record.puzzle);
+    if (list) list.push(record);
+    else puzzles.set(record.puzzle, [record]);
+  }
+
+  const best = new Map<string, RunRecord[]>();
+  for (const [puzzle, list] of puzzles) {
+    const fewest = Math.min(...list.map((record) => excess(record) ?? Number.POSITIVE_INFINITY));
+    const contenders = list.filter((record) => (excess(record) ?? Number.POSITIVE_INFINITY) === fewest);
+    const fastest = Math.min(...contenders.map((record) => metricValue(record, metric) ?? Number.POSITIVE_INFINITY));
+    const margin = Math.max(fastest * TIE_RATIO, TIE_FLOOR_MS);
+    best.set(
+      puzzle,
+      contenders.filter((record) => (metricValue(record, metric) ?? Number.POSITIVE_INFINITY) <= fastest + margin),
+    );
   }
   return best;
 }
