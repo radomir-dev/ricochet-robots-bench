@@ -1,0 +1,7 @@
+{
+  "name": "kevincox-wasm",
+  "private": true,
+  "dependencies": {
+    "ricochetrobots": "0.1.1"
+  }
+}

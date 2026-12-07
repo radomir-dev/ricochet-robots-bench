@@ -265,9 +265,11 @@ that does not answer within 60 seconds is killed and reported as an error.
 
 ### The shipped adapters
 
-**`adapters/kevincox-wasm/`** runs Kevin Cox's solver as WebAssembly. The build in `vendor/` is
-Apache-2.0, taken from `ricochet-robots-vision` so no Rust toolchain is needed here. It is the
-worked example of the protocol, and it had to solve three problems worth knowing about.
+**`adapters/kevincox-wasm/`** runs Kevin Cox's solver as WebAssembly. `build.sh` installs
+`ricochetrobots@0.1.1` from npm, published by its author from his GitLab repository, so the
+first run needs network and no Rust toolchain, and nothing of his is kept in this repository.
+It is the worked example of the protocol, and it had to solve three problems worth knowing
+about.
 
 1. The board is fixed at 16 by 16 with five robots. A smaller puzzle is placed in the corner
    and sealed with walls on its south and east edges, and the spare robots are parked in the
@@ -309,15 +311,11 @@ full-size board with fewer than four robots has nowhere safe to park them; five 
 robot or a mirror are refused rather than reduced, because dropping a robot asks a different
 question.
 
-**`src/solvers/johnnoel/`** runs johnnoel's TypeScript solver in process, the first one to take
-that path rather than the subprocess protocol. It is A* over robot arrangements with a lower
-bound from a precomputed slide distance to the target, adapted from the upstream source under
-its MIT licence, which ships beside it.
-
-Its search never revisits a state, so the first path that reaches one wins even when a shorter
-path exists. That makes the returned depth unprovable in general, and on one mirror-free board
-it is also a move longer than the optimum, which the harness reports as `suboptimal` rather
-than smoothing over. The solver is left exactly as it behaves, because that is what it is.
+**`johnnoel/ricochet-robots-solver`** is not included. Its solver only exists inside a browser
+application, so running it here would mean copying third-party source into this repository, and
+it trailed every solver with the same scope anyway: six of its answers were longer than the
+optimum, it never proved a depth optimal, and it was the slowest of them on the boards it could
+take.
 
 **`src/solvers/subgoals.ts`** decomposes the goal the way Hůla, Adamczyk and Janota describe in
 *Fast Heuristic for Ricochet Robots*: where the target robot cannot reach its tile alone, the

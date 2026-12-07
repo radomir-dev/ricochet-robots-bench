@@ -1,7 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { JohnnoelSolver } from "./johnnoel/solver";
 import { NaiveBfsSolver } from "./naive";
 import { SubgoalSolver } from "./subgoals";
 import type { Capabilities } from "./capabilities";
@@ -36,9 +35,6 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
   const solvers = new Map<string, SolverInfo>();
   const naive = new NaiveBfsSolver();
   solvers.set(naive.name, { solver: naive, origin: "builtin" });
-
-  const johnnoel = new JohnnoelSolver();
-  solvers.set(johnnoel.name, { solver: johnnoel, origin: "builtin" });
 
   const subgoals = new SubgoalSolver();
   solvers.set(subgoals.name, { solver: subgoals, origin: "builtin" });

@@ -1,14 +1,12 @@
 // Kevin Cox's solver, compiled to WebAssembly, speaking the adapter protocol.
 //
-// The build in vendor/ comes from https://gitlab.com/kevincox/ricochetrobots (Apache-2.0),
-// taken from the copy in ricochet-robots-vision so the harness needs no Rust toolchain.
+// Installed from npm as `ricochetrobots`, published by its author from
+// https://gitlab.com/kevincox/ricochetrobots (Apache-2.0). Nothing of his is kept in this repo.
+// The package instantiates its own wasm on import, so there is nothing to initialise here.
 
-import { readFileSync } from "node:fs";
-import init, { execute } from "./vendor/ricochetrobots.js";
+import { execute } from "ricochetrobots";
 import { encodeGame, COLOURS } from "./compact.mjs";
 
-const wasm = new Uint8Array(readFileSync(new URL("./vendor/ricochetrobots_bg.wasm", import.meta.url)));
-await init({ module_or_path: wasm });
 
 let input = "";
 process.stdin.setEncoding("utf8");
