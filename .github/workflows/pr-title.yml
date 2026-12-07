@@ -1,0 +1,9 @@
+name: PR Title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  pr-title:
+    uses: radomir-dev/.github/.github/workflows/pr-title.yml@main
